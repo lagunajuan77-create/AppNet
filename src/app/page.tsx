@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   getDatabaseStatus,
   type DatabaseStatus,
@@ -19,6 +20,10 @@ export default async function HomePage() {
     <main className={styles.main}>
       <h1>AppNet</h1>
       <p>Gestión para negocios de limpieza. Base técnica en preparación.</p>
+      <p>
+        <Link href="/crear-cuenta">Crear cuenta</Link> ·{" "}
+        <Link href="/entrar">Entrar</Link>
+      </p>
       <dl className={styles.status}>
         <dt>Aplicación</dt>
         <dd>En marcha</dd>

@@ -19,12 +19,29 @@ La aplicación se abre en <http://localhost:3000>. Sin base de datos también ar
 3. Crea las tablas con `npm run db:migrate`.
 4. Añade los datos de ejemplo con `npm run db:seed`.
 
+### Cuentas y correos de prueba
+
+1. Genera un secreto y ponlo en `BETTER_AUTH_SECRET`, dentro de `.env`:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+2. Añade también `BETTER_AUTH_URL=http://localhost:3000` y `EMAIL_PROVIDER=local`.
+
+Con `EMAIL_PROVIDER=local` no se envía ningún correo: cada uno se guarda como una página en `correos-prueba/`. Ábrela en el navegador y pulsa el enlace.
+
+Resend está preparado, pero sin probar. Cuando haya un dominio verificado, usa `EMAIL_PROVIDER=resend` y rellena `RESEND_API_KEY` y `EMAIL_FROM`.
+
 ### Comprobaciones
 
 ```powershell
 npm run lint
 npm run typecheck
 npm run build
+npm run test:e2e
 ```
+
+`test:e2e` recorre la aplicación con Microsoft Edge. Necesita PostgreSQL en marcha y usa una base aparte, `appnet_test`.
 
 Documentación: [arquitectura](docs/arquitectura.md) y [plan de trabajo](docs/plan-de-trabajo.md).

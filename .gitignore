@@ -161,3 +161,8 @@ vite.config.ts.timestamp-*
 
 # Tipos generados por Next.js
 next-env.d.ts
+
+# Correos de prueba y resultados de las pruebas
+/correos-prueba/
+/test-results/
+/playwright-report/
