@@ -34,7 +34,8 @@ La primera versión será un **monolito modular**: una sola aplicación, dividid
 | Aplicación | Next.js App Router + TypeScript | Pantallas del negocio, página del cliente y API en el mismo proyecto. |
 | Entorno | Node.js 26 LTS | Ejecutar la aplicación con una versión de soporte largo. |
 | Base de datos real | PostgreSQL | Guardar negocios, citas, clientes, compras y movimientos financieros. |
-| Acceso a datos | Prisma ORM 7 | Definir tablas, crear cambios de base de datos y trabajar con tipos de TypeScript. |
+| Acceso a datos | Prisma ORM 7.10.1 | Definir tablas, crear cambios de base de datos y trabajar con tipos de TypeScript. |
+| Cuentas y acceso | Better Auth | Crear cuenta y entrar con correo y contraseña. Se añadirá en la etapa 1A. |
 | Desarrollo local | PostgreSQL, instalado en el ordenador o con Docker Compose (opcional) | Usar en el ordenador la misma clase de base que usará la app. |
 | Navegador | Playwright | Más adelante, recorrer automáticamente los pasos importantes de cliente y dueño. |
 | Revisión manual | Postman y TablePlus | Ver peticiones de la API y consultar datos durante el desarrollo. |
@@ -61,7 +62,7 @@ Next.js permite organizar las pantallas con App Router y crear endpoints mediant
 2. La app muestra un chulito y “Solicitud recibida”. Eso confirma que el formulario llegó; **no significa que la cita ya esté aprobada**.
 3. La solicitud aparece como pendiente y el panel enseña un punto rojo.
 4. El dueño revisa la agenda, decide si acepta y, al aprobar, debe indicar el precio por visita y el método acordado: efectivo o tarjeta.
-5. Si es recurrente, al aprobar se crean las visitas hasta la fecha final aprobada. Cada visita aparece en los calendarios semanal y mensual y, si hay equipo, se puede asignar.
+5. Si es recurrente, al aprobar se crea la serie completa, con todas sus visitas hasta la fecha final. Si alguna tiene conflicto de horario, no se crea ninguna. Cada visita aparece en los calendarios semanal y mensual y, si hay equipo, se puede asignar.
 6. La app comunica al cliente el resultado y el precio acordado. La primera etapa puede abrir WhatsApp con el mensaje preparado; el envío integrado se añade después.
 
 Las solicitudes pendientes no bloquean la agenda como citas aprobadas. La aprobación comprueba la disponibilidad de todas las visitas, también las de una serie, para no crear solapamientos:
@@ -69,6 +70,7 @@ Las solicitudes pendientes no bloquean la agenda como citas aprobadas. La aproba
 - **Modo individual:** el negocio tiene un único calendario; dos visitas aprobadas no pueden ocupar el mismo horario.
 - **Modo equipo:** la disponibilidad es por persona. Dos visitas pueden coincidir si las hacen personas distintas, pero no si las hace la misma.
 - Una visita sin asignar se comprueba en el momento de asignarle una persona.
+- **Si hay conflictos en una serie:** la solicitud sigue pendiente y se muestran las fechas afectadas para poder ajustarla. Nunca se crea solo una parte de las citas sin avisar.
 
 ## 6. Datos principales
 
@@ -149,6 +151,14 @@ Dentro de cada módulo separamos las reglas del negocio, las operaciones y el ac
 - Mantener registro de quién aprobó una cita, cambió un precio o recibió un pedido.
 - Preparar copias de seguridad antes de lanzar la app y ensayar cómo recuperarlas.
 - Revisar privacidad, textos para clientes y obligaciones aplicables en España antes de publicar.
+
+### Incidencia temporal conocida: `effect` en la herramienta de Prisma
+
+`npm audit` muestra 3 avisos altos con un mismo origen: Prisma 7.10.1 instala `effect` 3.20.0 a través de `@prisma/config`, y el fallo se corrige en `effect` 3.22.1. Llega por la dependencia de desarrollo `prisma`, la herramienta que genera el cliente y aplica migraciones.
+
+- Mantener Prisma 7.10.1 y **no** ejecutar `npm audit fix --force`, porque bajaría a Prisma 6.
+- Revisar la incidencia antes de publicar la app y retirar esta nota cuando una versión estable de Prisma 7 incluya la corrección.
+- Seguimiento: [incidencia de Prisma](https://github.com/prisma/orm/issues/31125) · [aviso de seguridad GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
 
 ## 10. Cómo saber que la base técnica está lista
 

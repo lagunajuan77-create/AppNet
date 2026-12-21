@@ -14,7 +14,16 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 
 ## Etapa 1 — Negocio, acceso y marca
 
-- Crear cuenta y negocio.
+### Etapa 1A — Cuenta, acceso y primer negocio
+
+- Crear cuenta, entrar y salir con correo y contraseña mediante Better Auth.
+- Crear el primer negocio; quien lo crea queda como propietario.
+- Comprobar en el servidor que cada persona solo accede a sus negocios.
+
+**Lista para avanzar cuando:** dos cuentas de prueba crean cada una su negocio, quedan como propietarias y ninguna puede ver los datos de la otra.
+
+### Etapa 1B — Marca e invitaciones
+
 - Elegir modo “solo yo” o “tengo equipo”.
 - Invitar personas y asignar permisos básicos.
 - Guardar nombre, logo, color, moneda, teléfono y zona horaria.
@@ -28,18 +37,19 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 - Pantalla de confirmación con chulito, claramente separada de una cita aprobada.
 - Bandeja de solicitudes pendientes con punto rojo.
 - Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta, y crea un `Payment` pendiente por visita.
-- Repetición semanal, quincenal o mensual: al aprobar se crean las visitas hasta la fecha elegida.
+- Repetición semanal, quincenal o mensual: al aprobar se crea la serie completa, con todas sus visitas hasta la fecha elegida.
 - Comprobación de conflictos de horario al aprobar: por persona en modo equipo y con un único calendario en modo individual.
+- Si alguna visita tiene conflicto, no se crea ninguna: la solicitud sigue pendiente y se muestran las fechas afectadas para poder ajustarla.
 - Asignación al dueño o a alguien del equipo.
 - Mensaje de aceptación o rechazo para el cliente.
 
-**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise, el precio y el método aparecen en la cita aprobada, y aprobar una solicitud recurrente crea todas sus visitas válidas, sin duplicados ni solapamientos.
+**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise, el precio y el método aparecen en la cita aprobada, y aprobar una solicitud recurrente crea todas sus visitas sin duplicados ni solapamientos o, si hay conflictos, no crea ninguna y muestra las fechas afectadas.
 
 ## Etapa 3 — Agenda y equipo
 
-- Calendario semanal y mensual.
+- Vistas semanal y mensual del calendario.
 - Cambiar la persona asignada a una visita, comprobando de nuevo su disponibilidad.
-- Cambiar o cancelar una visita concreta sin borrar por accidente toda la serie.
+- Editar las citas de una serie: cambiar o cancelar una visita concreta sin alterar por accidente el resto.
 
 **Lista para avanzar cuando:** las visitas aprobadas se ven en semana y mes, y se puede cambiar o cancelar una sin alterar el resto de la serie ni crear solapamientos.
 
@@ -88,4 +98,4 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 
 ## Primer paso al terminar este plano
 
-Construir la **Etapa 0** y mover una sola función del prototipo a la app real. La primera candidata es el recorrido de solicitud y aprobación, porque conecta al cliente con la agenda y define el precio de cada servicio. Después añadiremos el inventario sin rehacer la base.
+Con la **Etapa 0** construida, seguir con la **1A** y después la **1B**. La primera función del prototipo que se moverá a la app real será el recorrido de solicitud y aprobación (**Etapa 2**), porque conecta al cliente con la agenda y define el precio de cada servicio. Después añadiremos el inventario sin rehacer la base.
