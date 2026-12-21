@@ -35,7 +35,8 @@ La primera versión será un **monolito modular**: una sola aplicación, dividid
 | Entorno | Node.js 26 LTS | Ejecutar la aplicación con una versión de soporte largo. |
 | Base de datos real | PostgreSQL | Guardar negocios, citas, clientes, compras y movimientos financieros. |
 | Acceso a datos | Prisma ORM 7.10.1 | Definir tablas, crear cambios de base de datos y trabajar con tipos de TypeScript. |
-| Cuentas y acceso | Better Auth | Crear cuenta y entrar con correo y contraseña. Se añadirá en la etapa 1A. |
+| Cuentas y acceso | Better Auth | Crear cuenta, entrar, salir y recuperar la contraseña. Se añadirá en la etapa 1A. |
+| Correos de la cuenta | Resend (propuesto) | Enviar los correos de verificación y de recuperación de contraseña en la etapa 1A. |
 | Desarrollo local | PostgreSQL, instalado en el ordenador o con Docker Compose (opcional) | Usar en el ordenador la misma clase de base que usará la app. |
 | Navegador | Playwright | Más adelante, recorrer automáticamente los pasos importantes de cliente y dueño. |
 | Revisión manual | Postman y TablePlus | Ver peticiones de la API y consultar datos durante el desarrollo. |
@@ -146,7 +147,7 @@ Dentro de cada módulo separamos las reglas del negocio, las operaciones y el ac
 
 - Revisar permisos en el servidor para cada negocio y cada rol; ocultar un botón no basta.
 - Validar datos tanto al recibirlos como antes de guardarlos.
-- Guardar contraseñas, claves de WhatsApp y conexiones en secretos del entorno, nunca en el código ni en GitHub.
+- Guardar contraseñas, claves de WhatsApp y Resend, y conexiones en secretos del entorno, nunca en el código ni en GitHub.
 - Guardar logo y archivos en almacenamiento privado; guardar en la base solo su referencia.
 - Mantener registro de quién aprobó una cita, cambió un precio o recibió un pedido.
 - Preparar copias de seguridad antes de lanzar la app y ensayar cómo recuperarlas.

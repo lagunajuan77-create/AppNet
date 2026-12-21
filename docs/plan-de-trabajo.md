@@ -16,24 +16,26 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 
 ### Etapa 1A — Cuenta, acceso y primer negocio
 
-- Crear cuenta, entrar y salir con correo y contraseña mediante Better Auth.
-- Crear el primer negocio; quien lo crea queda como propietario.
+- Crear cuenta, entrar, salir y recuperar la contraseña, con correo y contraseña mediante Better Auth.
+- Enviar los correos de verificación y de recuperación de contraseña. Proveedor propuesto: Resend.
+- Crear el primer negocio con un nombre obligatorio; quien lo crea queda como propietario. Empieza con EUR y `Europe/Madrid` como valores iniciales.
 - Comprobar en el servidor que cada persona solo accede a sus negocios.
 
-**Lista para avanzar cuando:** dos cuentas de prueba crean cada una su negocio, quedan como propietarias y ninguna puede ver los datos de la otra.
+**Lista para avanzar cuando:** dos cuentas de prueba crean cada una su negocio, quedan como propietarias, ninguna puede ver los datos de la otra y se puede recuperar una contraseña por correo.
 
 ### Etapa 1B — Marca e invitaciones
 
 - Elegir modo “solo yo” o “tengo equipo”.
 - Invitar personas y asignar permisos básicos.
-- Guardar nombre, logo, color, moneda, teléfono y zona horaria.
-- Publicar una página de reservas con la marca del negocio.
+- Editar la marca: nombre, logo y colores.
+- Guardar el teléfono y poder cambiar la moneda y la zona horaria iniciales.
+- Preparar la dirección pública y una vista previa de la página de reservas con la marca del negocio, todavía sin enviar solicitudes.
 
-**Lista para avanzar cuando:** dos negocios de prueba conservan sus propios nombres, usuarios y ajustes.
+**Lista para avanzar cuando:** dos negocios de prueba conservan sus propios nombres, usuarios y ajustes, y cada uno ve su marca en la vista previa.
 
 ## Etapa 2 — Solicitudes y aprobación
 
-- Formulario para clientes con limpieza puntual o recurrente.
+- Activar en la página de reservas el formulario para que los clientes envíen solicitudes de limpieza puntual o recurrente.
 - Pantalla de confirmación con chulito, claramente separada de una cita aprobada.
 - Bandeja de solicitudes pendientes con punto rojo.
 - Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta, y crea un `Payment` pendiente por visita.
@@ -76,7 +78,7 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 
 ## Etapa 6 — Preparar el lanzamiento
 
-- Comprobar roles, aislamiento de datos, recuperación de contraseñas y copias de seguridad.
+- Comprobar roles, aislamiento de datos y copias de seguridad, y que la recuperación de contraseña creada en la etapa 1A funciona.
 - Añadir recorridos principales de Playwright: enviar solicitud, aprobarla, verla en la agenda, recibir pedido y actualizar stock.
 - Revisar textos, privacidad y uso desde teléfono.
 - Elegir alojamiento, dominio, proveedor de base de datos y almacenamiento de logos.
