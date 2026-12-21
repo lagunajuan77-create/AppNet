@@ -1,0 +1,90 @@
+# Plan de trabajo
+
+La app se construirá por partes pequeñas. En cada parte terminaremos una tarea completa que una persona pueda usar, antes de añadir la siguiente.
+
+## Etapa 0 — Preparar el proyecto
+
+- Crear la aplicación Next.js con TypeScript.
+- Preparar Node.js LTS, Docker y PostgreSQL para desarrollo local.
+- Crear el esquema de base de datos y la forma de guardar migraciones.
+- Preparar `.env.example` sin claves privadas, `.gitignore` y las primeras ramas de Git.
+- Dejar el prototipo HTML como referencia visual, sin tratarlo como base de datos.
+
+**Lista para avanzar cuando:** se puede abrir una página de la app localmente, conectar con la base y guardar datos de ejemplo.
+
+## Etapa 1 — Negocio, acceso y marca
+
+- Crear cuenta y negocio.
+- Elegir modo “solo yo” o “tengo equipo”.
+- Invitar personas y asignar permisos básicos.
+- Guardar nombre, logo, color, moneda, teléfono y zona horaria.
+- Publicar una página de reservas con la marca del negocio.
+
+**Lista para avanzar cuando:** dos negocios de prueba conservan sus propios nombres, usuarios y ajustes.
+
+## Etapa 2 — Solicitudes y aprobación
+
+- Formulario para clientes con limpieza puntual o recurrente.
+- Pantalla de confirmación con chulito, claramente separada de una cita aprobada.
+- Bandeja de solicitudes pendientes con punto rojo.
+- Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta.
+- Mensaje de aceptación o rechazo para el cliente.
+
+**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise y el precio/método aparecen en la cita aprobada.
+
+## Etapa 3 — Agenda y equipo
+
+- Calendario semanal y mensual.
+- Asignación al dueño o a alguien del equipo.
+- Repetición semanal, quincenal o mensual hasta la fecha elegida.
+- Cambiar o cancelar una visita concreta sin borrar por accidente toda la serie.
+- Control de horarios ocupados.
+
+**Lista para avanzar cuando:** aprobar una solicitud recurrente crea todas sus visitas válidas, sin duplicados ni solapamientos.
+
+## Etapa 4 — Clientes y WhatsApp
+
+- Ficha de cliente con contacto e historial de servicios.
+- Área de mensajes vinculada a cada cliente.
+- Primer envío mediante enlace a WhatsApp con texto preparado.
+- Después, conexión de WhatsApp Business y recepción de estados cuando estén disponibles las credenciales e integración.
+
+**Lista para avanzar cuando:** desde una solicitud aprobada se puede abrir la conversación correcta y localizar los mensajes del cliente.
+
+## Etapa 5 — Inventario, finanzas y compras
+
+- Productos, cantidad mínima y coste de compra.
+- Historial de entradas, salidas y ajustes.
+- Aviso de poco stock y valor estimado de existencias.
+- Proveedores españoles, catálogo, contacto y artículos por proveedor.
+- Pedidos con estados: preparar, solicitado, confirmado, enviado, entregado o cancelado.
+- Confirmación de entrega que incorpora cantidades al inventario una sola vez.
+- Resumen sencillo de ingresos acordados, cobros pendientes/recibidos y gasto de compras.
+
+**Lista para avanzar cuando:** el saldo de existencias se puede explicar siguiendo los movimientos y cada recepción está ligada a un pedido.
+
+## Etapa 6 — Preparar el lanzamiento
+
+- Comprobar roles, aislamiento de datos, recuperación de contraseñas y copias de seguridad.
+- Añadir recorridos principales de Playwright: enviar solicitud, aprobarla, verla en la agenda, recibir pedido y actualizar stock.
+- Revisar textos, privacidad y uso desde teléfono.
+- Elegir alojamiento, dominio, proveedor de base de datos y almacenamiento de logos.
+- Publicar una versión piloto para un negocio y corregir los problemas antes de invitar más personas.
+
+**Lista para lanzar cuando:** se puede recuperar una copia, usar la app desde fuera del ordenador y completar los recorridos principales sin ayuda del desarrollador.
+
+## Forma de trabajar con las herramientas
+
+1. **ChatGPT Work:** arquitecto y supervisor con acceso de solo lectura. Ordena ideas, decide qué significa “terminado” para cada tarea, revisa el repositorio después de cada avance y prepara las correcciones para Claude Code.
+2. **VS Code:** abrir y editar el proyecto.
+3. **Claude Code:** implementar una tarea pequeña cada vez, cuando el usuario lo pida, y explicar los cambios. No hace commits ni fusiona ramas.
+4. **Codex:** hacer auditorías externas independientes cuando el usuario las solicite; no poner dos asistentes a editar los mismos archivos a la vez.
+5. **Git y GitHub Desktop:** el usuario revisa los cambios y hace los commits en ramas claras, por ejemplo `feat/aprobar-solicitudes` o `fix/nombre-negocio`.
+6. **GitHub:** conservar el repositorio y revisar cambios; el usuario decide cuándo incorporarlos a `main`.
+7. **Docker + PostgreSQL:** ejecutar la base local.
+8. **TablePlus y Postman:** mirar datos y peticiones durante el desarrollo.
+9. **Playwright:** automatizar los recorridos de usuario cuando empecemos a construir pantallas reales.
+
+## Primer paso al terminar este plano
+
+Construir la **Etapa 0** y mover una sola función del prototipo a la app real. La primera candidata es el recorrido de solicitud y aprobación, porque conecta al cliente con la agenda y define el precio de cada servicio. Después añadiremos el inventario sin rehacer la base.
