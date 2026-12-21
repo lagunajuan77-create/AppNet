@@ -32,10 +32,10 @@ La primera versión será un **monolito modular**: una sola aplicación, dividid
 | Pieza | Elección inicial | Para qué sirve |
 |---|---|---|
 | Aplicación | Next.js App Router + TypeScript | Pantallas del negocio, página del cliente y API en el mismo proyecto. |
-| Entorno | Node.js 24 LTS | Ejecutar la aplicación con una versión de soporte largo. |
+| Entorno | Node.js 26 LTS | Ejecutar la aplicación con una versión de soporte largo. |
 | Base de datos real | PostgreSQL | Guardar negocios, citas, clientes, compras y movimientos financieros. |
 | Acceso a datos | Prisma ORM 7 | Definir tablas, crear cambios de base de datos y trabajar con tipos de TypeScript. |
-| Desarrollo local | Docker | Arrancar PostgreSQL en el ordenador con la misma clase de base que usará la app. |
+| Desarrollo local | PostgreSQL, instalado en el ordenador o con Docker Compose (opcional) | Usar en el ordenador la misma clase de base que usará la app. |
 | Navegador | Playwright | Más adelante, recorrer automáticamente los pasos importantes de cliente y dueño. |
 | Revisión manual | Postman y TablePlus | Ver peticiones de la API y consultar datos durante el desarrollo. |
 | Cambios de código | Git, GitHub Desktop y GitHub | Guardar versiones y revisar cambios sin perder el trabajo anterior. |
@@ -49,7 +49,7 @@ Next.js permite organizar las pantallas con App Router y crear endpoints mediant
 1. **Negocio y equipo:** crear un espacio por negocio, elegir “solo yo” o “tengo equipo”, invitar personas y asignar permisos.
 2. **Marca:** editar nombre, logo y colores; crear una dirección pública para que los clientes pidan citas.
 3. **Clientes y solicitudes:** guardar datos de contacto y recibir solicitudes puntuales o recurrentes.
-4. **Citas y calendario:** ver semana o mes, asignar una persona y evitar que se aprueben dos citas que ocupen el mismo horario.
+4. **Citas y calendario:** ver semana o mes, asignar una persona y evitar conflictos de horario según la disponibilidad de cada persona.
 5. **Mensajes:** abrir WhatsApp desde la ficha del cliente con un texto preparado y, en una etapa posterior, conectar WhatsApp Business para guardar el estado de los mensajes.
 6. **Inventario y finanzas:** controlar cantidad, coste de compra, valor aproximado de existencias, compras y pagos pendientes o recibidos.
 7. **Distribuidoras y compras:** elegir proveedor, guardar el enlace a su catálogo, seguir el pedido y recibir los productos en el inventario al confirmar la entrega.
@@ -61,10 +61,14 @@ Next.js permite organizar las pantallas con App Router y crear endpoints mediant
 2. La app muestra un chulito y “Solicitud recibida”. Eso confirma que el formulario llegó; **no significa que la cita ya esté aprobada**.
 3. La solicitud aparece como pendiente y el panel enseña un punto rojo.
 4. El dueño revisa la agenda, decide si acepta y, al aprobar, debe indicar el precio por visita y el método acordado: efectivo o tarjeta.
-5. Si es recurrente, se crean las visitas hasta la fecha final aprobada. Cada visita aparece en los calendarios semanal y mensual y, si hay equipo, se puede asignar.
+5. Si es recurrente, al aprobar se crean las visitas hasta la fecha final aprobada. Cada visita aparece en los calendarios semanal y mensual y, si hay equipo, se puede asignar.
 6. La app comunica al cliente el resultado y el precio acordado. La primera etapa puede abrir WhatsApp con el mensaje preparado; el envío integrado se añade después.
 
-Las solicitudes pendientes no bloquean la agenda como citas aprobadas. La aprobación comprueba disponibilidad para no crear solapamientos.
+Las solicitudes pendientes no bloquean la agenda como citas aprobadas. La aprobación comprueba la disponibilidad de todas las visitas, también las de una serie, para no crear solapamientos:
+
+- **Modo individual:** el negocio tiene un único calendario; dos visitas aprobadas no pueden ocupar el mismo horario.
+- **Modo equipo:** la disponibilidad es por persona. Dos visitas pueden coincidir si las hacen personas distintas, pero no si las hace la misma.
+- Una visita sin asignar se comprueba en el momento de asignarle una persona.
 
 ## 6. Datos principales
 
@@ -73,6 +77,7 @@ Todas las tablas de negocio llevarán `businessId` para separar los datos de cad
 ```text
 Business ──< Membership >── User
 Business ──< Customer ──< BookingRequest ──< AppointmentSeries ──< Appointment
+Appointment ── Payment
 Business ──< Service
 Business ──< InventoryProduct ──< StockMovement
 Business ──< Supplier ──< PurchaseOrder ──< PurchaseOrderLine
@@ -84,12 +89,13 @@ Business ──< AuditEvent
 - **Business / Membership:** negocio, ajustes, logo, colores, zona horaria y quién puede entrar.
 - **Customer / Service:** clientes y tipos de limpieza.
 - **BookingRequest:** lo que el cliente pidió; guarda estado pendiente, aceptada o rechazada y los detalles de repetición.
-- **AppointmentSeries / Appointment:** regla recurrente y cada visita concreta. Precio y método de pago se guardan por visita, aunque se propongan iguales para toda la serie.
+- **AppointmentSeries / Appointment:** regla recurrente y cada visita concreta. El precio acordado se guarda por visita, aunque se proponga igual para toda la serie.
+- **Payment:** cobro vinculado a cada visita, con método (efectivo o tarjeta), importe y estado (pendiente o cobrado). Se crea como pendiente al aprobar la visita.
 - **InventoryProduct / StockMovement:** producto y cada entrada, salida, corrección o recepción de compra. No se borra el historial para ocultar cambios.
 - **Supplier / PurchaseOrder / PurchaseOrderLine / Receipt:** proveedor, artículos, estado del pedido y recepción.
 - **Message / AuditEvent:** mensajes enviados y registro de cambios importantes.
 
-El dinero se guardará en céntimos (por ejemplo, 12,50 € como 1250), evitando errores de redondeo. La app registrará si se acordó efectivo o tarjeta y si el pago está pendiente o cobrado. No guardará números de tarjeta; el cobro online, si se quiere, se añadirá usando un proveedor de pago.
+El dinero se guardará en céntimos (por ejemplo, 12,50 € como 1250), evitando errores de redondeo. La tabla `Payment` registrará si se acordó efectivo o tarjeta y si el pago está pendiente o cobrado. No guardará números de tarjeta; el cobro online, si se quiere, se añadirá usando un proveedor de pago.
 
 Las horas se mostrarán en la zona horaria del negocio —por ejemplo, `Europe/Madrid`— y se guardarán de forma que el cambio de hora de verano no mueva las citas.
 
@@ -108,7 +114,7 @@ Las horas se mostrarán en la zona horaria del negocio —por ejemplo, `Europe/M
 
 ### Pagos
 
-Al principio se registra el precio, si se acordó efectivo o tarjeta, y si se ha cobrado. El cobro de tarjeta por internet será una conexión separada y nunca se guardarán datos completos de tarjeta en la app.
+Al principio se registran en `Payment` el importe, si se acordó efectivo o tarjeta, y si se ha cobrado. El cobro de tarjeta por internet será una conexión separada y nunca se guardarán datos completos de tarjeta en la app.
 
 ## 8. Organización del código
 
@@ -147,7 +153,7 @@ Dentro de cada módulo separamos las reglas del negocio, las operaciones y el ac
 ## 10. Cómo saber que la base técnica está lista
 
 - La app arranca desde VS Code en el ordenador.
-- Docker arranca PostgreSQL local.
+- La app se conecta a PostgreSQL local, instalado en el ordenador o arrancado con Docker Compose.
 - Existe una primera migración que crea los modelos básicos de negocio y usuario.
 - Git conserva los cambios en ramas y el repositorio ya está conectado a GitHub, con `main` como rama principal.
 - Se puede crear un negocio de prueba y sus datos no se mezclan con los de otro.

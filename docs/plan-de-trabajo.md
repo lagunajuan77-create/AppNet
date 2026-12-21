@@ -5,7 +5,7 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 ## Etapa 0 — Preparar el proyecto
 
 - Crear la aplicación Next.js con TypeScript.
-- Preparar Node.js LTS, Docker y PostgreSQL para desarrollo local.
+- Preparar Node.js 26 LTS y PostgreSQL para desarrollo local; Docker Compose es opcional.
 - Crear el esquema de base de datos y la forma de guardar migraciones.
 - Preparar `.env.example` sin claves privadas, `.gitignore` y las primeras ramas de Git.
 - Dejar el prototipo HTML como referencia visual, sin tratarlo como base de datos.
@@ -27,20 +27,21 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 - Formulario para clientes con limpieza puntual o recurrente.
 - Pantalla de confirmación con chulito, claramente separada de una cita aprobada.
 - Bandeja de solicitudes pendientes con punto rojo.
-- Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta.
+- Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta, y crea un `Payment` pendiente por visita.
+- Repetición semanal, quincenal o mensual: al aprobar se crean las visitas hasta la fecha elegida.
+- Comprobación de conflictos de horario al aprobar: por persona en modo equipo y con un único calendario en modo individual.
+- Asignación al dueño o a alguien del equipo.
 - Mensaje de aceptación o rechazo para el cliente.
 
-**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise y el precio/método aparecen en la cita aprobada.
+**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise, el precio y el método aparecen en la cita aprobada, y aprobar una solicitud recurrente crea todas sus visitas válidas, sin duplicados ni solapamientos.
 
 ## Etapa 3 — Agenda y equipo
 
 - Calendario semanal y mensual.
-- Asignación al dueño o a alguien del equipo.
-- Repetición semanal, quincenal o mensual hasta la fecha elegida.
+- Cambiar la persona asignada a una visita, comprobando de nuevo su disponibilidad.
 - Cambiar o cancelar una visita concreta sin borrar por accidente toda la serie.
-- Control de horarios ocupados.
 
-**Lista para avanzar cuando:** aprobar una solicitud recurrente crea todas sus visitas válidas, sin duplicados ni solapamientos.
+**Lista para avanzar cuando:** las visitas aprobadas se ven en semana y mes, y se puede cambiar o cancelar una sin alterar el resto de la serie ni crear solapamientos.
 
 ## Etapa 4 — Clientes y WhatsApp
 
@@ -81,7 +82,7 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 4. **Codex:** hacer auditorías externas independientes cuando el usuario las solicite; no poner dos asistentes a editar los mismos archivos a la vez.
 5. **Git y GitHub Desktop:** el usuario revisa los cambios y hace los commits en ramas claras, por ejemplo `feat/aprobar-solicitudes` o `fix/nombre-negocio`.
 6. **GitHub:** conservar el repositorio y revisar cambios; el usuario decide cuándo incorporarlos a `main`.
-7. **Docker + PostgreSQL:** ejecutar la base local.
+7. **PostgreSQL:** base de datos local, instalada en el ordenador o ejecutada con Docker Compose (opcional).
 8. **TablePlus y Postman:** mirar datos y peticiones durante el desarrollo.
 9. **Playwright:** automatizar los recorridos de usuario cuando empecemos a construir pantallas reales.
 
