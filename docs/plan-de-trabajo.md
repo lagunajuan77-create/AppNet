@@ -23,15 +23,31 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 
 **Lista para avanzar cuando:** dos cuentas de prueba crean cada una su negocio, quedan como propietarias, ninguna puede ver los datos de la otra y se puede recuperar una contraseña por correo.
 
-### Etapa 1B — Marca e invitaciones
+### Etapa 1B — Marca, equipo y página pública
 
-- Elegir modo “solo yo” o “tengo equipo”.
-- Invitar personas y asignar permisos básicos.
+Se divide en tres partes, que se terminan y revisan por separado.
+
+#### Etapa 1B1 — Marca y ajustes del negocio
+
 - Editar la marca: nombre, logo y colores.
+- Elegir modo “solo yo” o “tengo equipo”.
 - Guardar el teléfono y poder cambiar la moneda y la zona horaria iniciales.
-- Preparar la dirección pública y una vista previa de la página de reservas con la marca del negocio, todavía sin enviar solicitudes.
 
-**Lista para avanzar cuando:** dos negocios de prueba conservan sus propios nombres, usuarios y ajustes, y cada uno ve su marca en la vista previa.
+**Lista para avanzar cuando:** dos negocios de prueba conservan su propia marca y sus propios ajustes.
+
+#### Etapa 1B2 — Invitaciones y permisos
+
+- Invitar personas al negocio.
+- Asignar permisos básicos y comprobarlos en el servidor.
+
+**Lista para avanzar cuando:** una persona invitada entra solo en el negocio que la invitó y solo puede hacer lo que permite su papel.
+
+#### Etapa 1B3 — Dirección pública y vista previa
+
+- Preparar la dirección pública del negocio.
+- Mostrar una vista previa de la página de reservas con su marca, todavía sin enviar solicitudes. El formulario se activa en la etapa 2.
+
+**Lista para avanzar cuando:** cada negocio de prueba tiene su dirección y ve su marca en la vista previa.
 
 ## Etapa 2 — Solicitudes y aprobación
 
@@ -82,6 +98,7 @@ La app se construirá por partes pequeñas. En cada parte terminaremos una tarea
 - Añadir recorridos principales de Playwright: enviar solicitud, aprobarla, verla en la agenda, recibir pedido y actualizar stock.
 - Revisar textos, privacidad y uso desde teléfono.
 - Elegir alojamiento, dominio, proveedor de base de datos y almacenamiento de logos.
+- Antes de publicar, configurar un límite de intentos compartido entre todos los servidores (ahora se guarda en la memoria de cada uno) y confiar solo en la dirección IP que proporcione el proxy configurado.
 - Publicar una versión piloto para un negocio y corregir los problemas antes de invitar más personas.
 
 **Lista para lanzar cuando:** se puede recuperar una copia, usar la app desde fuera del ordenador y completar los recorridos principales sin ayuda del desarrollador.

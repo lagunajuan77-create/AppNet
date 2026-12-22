@@ -42,6 +42,13 @@ npm run build
 npm run test:e2e
 ```
 
-`test:e2e` recorre la aplicación con Microsoft Edge. Necesita PostgreSQL en marcha y usa una base aparte, `appnet_test`.
+`test:e2e` recorre la aplicación con Microsoft Edge. Necesita PostgreSQL en marcha y usa una base aparte, `appnet_test`, que debe existir antes de que empiecen las pruebas:
+
+- Si el usuario de `DATABASE_URL` puede crear bases de datos, no hay que hacer nada: el propio comando la crea la primera vez.
+- Si no puede, créala antes con un usuario administrador de PostgreSQL. Cambia `appnet` si tu usuario de `DATABASE_URL` es otro:
+
+  ```sql
+  CREATE DATABASE appnet_test OWNER appnet;
+  ```
 
 Documentación: [arquitectura](docs/arquitectura.md) y [plan de trabajo](docs/plan-de-trabajo.md).
