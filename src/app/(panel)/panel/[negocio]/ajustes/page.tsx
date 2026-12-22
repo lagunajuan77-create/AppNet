@@ -4,6 +4,7 @@ import { getEditableBusiness } from "@/modules/brand/settings";
 import { BUSINESS_NAME_MAX_LENGTH } from "@/modules/identity/businesses";
 import styles from "../business.module.css";
 import { BrandForm } from "./brand-form";
+import { PublicPageCard } from "./public-page-card";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Marca y ajustes · AppNet" };
@@ -40,6 +41,7 @@ export default async function BusinessSettingsPage({
             }}
           />
         </section>
+        <PublicPageCard business={business} />
       </div>
     </main>
   );

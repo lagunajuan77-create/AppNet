@@ -3,7 +3,13 @@ import { randomInt, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { expect, test as base, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 const MAIL_FOLDER = "correos-prueba";
 
@@ -95,3 +101,50 @@ export async function createBusiness(page: Page, name: string) {
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
+
+/** Otra persona, en un navegador sin sesión. */
+export async function newVisitor(browser: Browser) {
+  const context = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": newAddress() },
+  });
+  return context.newPage();
+}
+
+/** Copia la petición que haría un botón, sin dejar que llegue al servidor. */
+export async function captureAction(page: Page, button: Locator) {
+  const captured = Promise.withResolvers<{
+    url: string;
+    headers: Record<string, string>;
+    data: Buffer;
+  }>();
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") return route.continue();
+    const {
+      accept,
+      "content-type": type,
+      "next-action": action,
+    } = request.headers();
+    captured.resolve({
+      url: request.url(),
+      headers: {
+        accept,
+        "content-type": type,
+        "next-action": action,
+        origin: new URL(request.url()).origin,
+      },
+      data: request.postDataBuffer()!,
+    });
+    await route.abort();
+  });
+  await button.click();
+  const action = await captured.promise;
+  await page.unroute("**/*");
+  expect(action.headers["next-action"]).toBeTruthy();
+  return action;
+}
+
+export const replay = (
+  page: Page,
+  { url, ...options }: Awaited<ReturnType<typeof captureAction>>,
+) => page.request.post(url, { ...options, maxRedirects: 0 });

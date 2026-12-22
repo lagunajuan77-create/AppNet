@@ -9,6 +9,7 @@ import {
   timeZones,
   workModes,
 } from "@/modules/brand/options";
+import { updatePublicPage } from "@/modules/brand/public-page";
 import { updateBrand, updateSettings } from "@/modules/brand/settings";
 import { BUSINESS_NAME_MAX_LENGTH } from "@/modules/identity/businesses";
 import { requireUser } from "@/modules/identity/session";
@@ -117,4 +118,16 @@ export async function updateSettingsAction(
   });
   revalidatePath("/panel", "layout");
   return { attempt, values, saved: true };
+}
+
+export async function setPublishedAction(slug: string, isPublished: boolean) {
+  await requireUser();
+  await updatePublicPage(slug, { isPublished: isPublished === true });
+  revalidatePath("/panel", "layout");
+}
+
+export async function setShowPhoneAction(slug: string, showPhone: boolean) {
+  await requireUser();
+  await updatePublicPage(slug, { showPhone: showPhone === true });
+  revalidatePath("/panel", "layout");
 }

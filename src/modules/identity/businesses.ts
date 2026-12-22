@@ -52,6 +52,8 @@ export const getOwnBusiness = cache(async (slug: string) => {
           primaryColor: true,
           accentColor: true,
           logoKey: true,
+          isPublished: true,
+          showPhone: true,
         },
       },
     },

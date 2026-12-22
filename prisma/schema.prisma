@@ -30,6 +30,10 @@ model Business {
   accentColor  String       @default("#d8f0b5") @db.Char(7)
   /// Clave del archivo en el almacenamiento, nunca una ruta del ordenador.
   logoKey      String?
+  /// La página pública empieza como borrador, que solo ve el propietario.
+  isPublished  Boolean      @default(false)
+  /// El teléfono solo sale en la página pública si el propietario lo activa.
+  showPhone    Boolean      @default(false)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
   memberships  Membership[]

@@ -1,17 +1,14 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { expect, type Page } from "@playwright/test";
 import {
-  expect,
-  type Browser,
-  type Locator,
-  type Page,
-} from "@playwright/test";
-import {
+  captureAction,
   createBusiness,
   findMails,
   lastMailLink,
-  newAddress,
   newPerson,
+  newVisitor,
+  replay,
   setMembership,
   signUpAndEnter,
   test,
@@ -25,13 +22,6 @@ const accept = (page: Page) =>
   page.getByRole("button", { name: "Aceptar invitación" });
 const unavailable = (page: Page) =>
   page.getByRole("heading", { name: "Invitación no disponible" });
-
-async function newVisitor(browser: Browser) {
-  const context = await browser.newContext({
-    extraHTTPHeaders: { "x-forwarded-for": newAddress() },
-  });
-  return context.newPage();
-}
 
 /** Crea cuenta y negocio con equipo, y abre la pantalla de equipo. */
 async function openTeam(page: Page, person: Person, business: string) {
@@ -62,45 +52,6 @@ async function invite(page: Page, address: string) {
     .toBe(before + 1);
   return lastMailLink(email, "invitacion");
 }
-
-/** Copia la petición que haría un botón, sin dejar que llegue al servidor. */
-async function captureAction(page: Page, button: Locator) {
-  const captured = Promise.withResolvers<{
-    url: string;
-    headers: Record<string, string>;
-    data: Buffer;
-  }>();
-  await page.route("**/*", async (route) => {
-    const request = route.request();
-    if (request.method() !== "POST") return route.continue();
-    const {
-      accept,
-      "content-type": type,
-      "next-action": action,
-    } = request.headers();
-    captured.resolve({
-      url: request.url(),
-      headers: {
-        accept,
-        "content-type": type,
-        "next-action": action,
-        origin: new URL(request.url()).origin,
-      },
-      data: request.postDataBuffer()!,
-    });
-    await route.abort();
-  });
-  await button.click();
-  const action = await captured.promise;
-  await page.unroute("**/*");
-  expect(action.headers["next-action"]).toBeTruthy();
-  return action;
-}
-
-const replay = (
-  page: Page,
-  { url, ...options }: Awaited<ReturnType<typeof captureAction>>,
-) => page.request.post(url, { ...options, maxRedirects: 0 });
 
 test("invitar a alguien sin cuenta, que solo puede ver, y quitarlo después", async ({
   page,

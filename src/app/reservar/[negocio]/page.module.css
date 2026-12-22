@@ -1,0 +1,82 @@
+.page {
+  min-height: 100vh;
+}
+
+.preview {
+  padding: 0.8rem 1.25rem;
+  background: #f3ead6;
+  color: #4f3609;
+  text-align: center;
+}
+
+.main {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: clamp(2.5rem, 9vw, 4.5rem) 1.25rem;
+  border-bottom: 0.6rem solid var(--accent);
+  border-radius: 1.5rem;
+  background: var(--brand);
+  color: var(--on-brand);
+  text-align: center;
+}
+
+.hero h1 {
+  max-width: 100%;
+  font-size: clamp(2rem, 8vw, 3.4rem);
+  overflow-wrap: anywhere;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.card h2 {
+  font-size: 1.3rem;
+}
+
+.card p {
+  color: var(--muted);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  padding: 0 1.3rem;
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 0.75rem;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 700;
+  text-decoration: none;
+}
