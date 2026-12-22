@@ -1,6 +1,8 @@
+import { execFile } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 import { expect, test as base, type Page } from "@playwright/test";
 
 const MAIL_FOLDER = "correos-prueba";
@@ -25,6 +27,21 @@ export const test = base.extend({
     await provide({ "x-forwarded-for": newAddress() });
   },
 });
+
+/** Cambia el papel directamente en la base de pruebas. */
+export async function setMembership(
+  slug: string,
+  person: Person,
+  role: string,
+) {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    "e2e/set-membership.ts",
+    slug,
+    person.email,
+    role,
+  ]);
+  return stdout.trim();
+}
 
 export async function findMails(email: string, kind: string) {
   const files = await readdir(MAIL_FOLDER).catch(() => []);

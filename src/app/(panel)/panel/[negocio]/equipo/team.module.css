@@ -1,0 +1,92 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.list li:first-child {
+  border-top: 0;
+}
+
+.person {
+  display: grid;
+  flex: 1 1 11rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.person span,
+.help,
+.remove p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.help {
+  margin-bottom: 1.1rem;
+}
+
+.subtitle {
+  margin: 1.75rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.role {
+  padding: 0.25rem 0.8rem;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.revoke,
+.remove summary,
+.remove button {
+  min-height: 2.6rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #c98a82;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: #8a1c12;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remove summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.remove summary::-webkit-details-marker {
+  display: none;
+}
+
+.remove[open] {
+  flex-basis: 100%;
+}
+
+.remove form {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.remove button {
+  border-color: #8a1c12;
+  background: #8a1c12;
+  color: #fff;
+}

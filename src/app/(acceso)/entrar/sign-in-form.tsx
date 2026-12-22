@@ -5,17 +5,21 @@ import styles from "@/components/form.module.css";
 import { authClient } from "@/modules/identity/auth-client";
 import { useAuthForm } from "@/modules/identity/use-auth-form";
 
-export function SignInForm() {
+export function SignInForm({ invitation }: { invitation: string | null }) {
   const { pending, error, onSubmit } = useAuthForm(
     (value) =>
       authClient.signIn.email({
         email: value("email"),
         password: value("password"),
-        callbackURL: "/entrar?verificado=1",
+        callbackURL: invitation
+          ? `/entrar?verificado=1&invitacion=${invitation}`
+          : "/entrar?verificado=1",
       }),
     // Carga completa para no reutilizar páginas de otra sesión.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    () => window.location.assign("/panel"),
+    () =>
+      window.location.assign(
+        invitation ? `/invitacion/${invitation}` : "/panel",
+      ),
   );
 
   return (

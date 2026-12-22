@@ -1,5 +1,5 @@
 export type Email = {
-  kind: "verificacion" | "recuperacion";
+  kind: "verificacion" | "recuperacion" | "invitacion";
   to: string;
   subject: string;
   text: string;

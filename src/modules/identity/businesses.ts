@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getPrisma } from "@/server/database/client";
 import { requireUser } from "./session";
@@ -57,6 +58,17 @@ export const getOwnBusiness = cache(async (slug: string) => {
   });
   return membership && { ...membership.business, role: membership.role };
 });
+
+/** Solo quien es propietario; para el resto es como si no existiera. */
+export async function requireOwnedBusiness(slug: string) {
+  const user = await requireUser();
+  const membership = await getPrisma().membership.findFirst({
+    where: { userId: user.id, role: "OWNER", business: { slug } },
+    select: { businessId: true },
+  });
+  if (!membership) notFound();
+  return { id: membership.businessId };
+}
 
 /** Crea el primer negocio. Si la persona ya tiene uno, no crea otro. */
 export async function createFirstBusiness(name: string) {

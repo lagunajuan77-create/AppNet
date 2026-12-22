@@ -1,5 +1,5 @@
-// Cambia el papel de una persona en un negocio de pruebas. La invitación real
-// llega en la etapa 1B2. Uso: node e2e/set-membership.ts <slug> <correo> <papel>
+// Cambia el papel de una persona en un negocio de pruebas, sin invitación.
+// Uso: node e2e/set-membership.ts <slug> <correo> <papel>
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 

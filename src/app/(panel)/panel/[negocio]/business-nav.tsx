@@ -14,6 +14,7 @@ export function BusinessNav({
 }) {
   const pathname = usePathname();
   const home = `/panel/${slug}`;
+  const team = `${home}/equipo`;
   const settings = `${home}/ajustes`;
   const current = (path: string) => (pathname === path ? "page" : undefined);
 
@@ -23,12 +24,17 @@ export function BusinessNav({
         <Icon name="home" /> Inicio
       </Link>
       {canEdit && (
-        <Link href={settings} aria-current={current(settings)}>
-          <Icon name="settings" /> Marca y ajustes
-        </Link>
+        <>
+          <Link href={team} aria-current={current(team)}>
+            <Icon name="team" /> Equipo
+          </Link>
+          <Link href={settings} aria-current={current(settings)}>
+            <Icon name="settings" /> Marca y ajustes
+          </Link>
+        </>
       )}
       <Link href="/panel">
-        <Icon name="team" /> Mis negocios
+        <Icon name="sparkle" /> Mis negocios
       </Link>
     </nav>
   );

@@ -1,9 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { notFound } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
-import { getOwnBusiness } from "@/modules/identity/businesses";
-import { requireUser } from "@/modules/identity/session";
+import {
+  getOwnBusiness,
+  requireOwnedBusiness,
+} from "@/modules/identity/businesses";
 import { getPrisma } from "@/server/database/client";
 import { getStorage } from "@/server/integrations/storage";
 import type { LogoExtension } from "./logo-file";
@@ -23,24 +24,13 @@ type LogoChange =
   | { type: "remove" }
   | { type: "replace"; content: Uint8Array; extension: LogoExtension };
 
-/** Solo quien es propietario; para el resto es como si no existiera. */
-async function requireOwnedBusinessId(slug: string) {
-  const user = await requireUser();
-  const membership = await getPrisma().membership.findFirst({
-    where: { userId: user.id, role: "OWNER", business: { slug } },
-    select: { businessId: true },
-  });
-  if (!membership) notFound();
-  return membership.businessId;
-}
-
 export async function getEditableBusiness(slug: string) {
   const business = await getOwnBusiness(slug);
   return business?.role === "OWNER" ? business : null;
 }
 
 export async function updateSettings(slug: string, settings: Settings) {
-  const id = await requireOwnedBusinessId(slug);
+  const { id } = await requireOwnedBusiness(slug);
   await getPrisma().business.update({ where: { id }, data: settings });
 }
 
@@ -49,7 +39,7 @@ export async function updateBrand(
   brand: Brand,
   logo: LogoChange,
 ) {
-  const id = await requireOwnedBusinessId(slug);
+  const { id } = await requireOwnedBusiness(slug);
   if (logo.type === "keep") {
     await getPrisma().business.update({ where: { id }, data: brand });
     return;

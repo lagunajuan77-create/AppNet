@@ -6,7 +6,7 @@ import styles from "@/components/form.module.css";
 import { authClient } from "@/modules/identity/auth-client";
 import { useAuthForm } from "@/modules/identity/use-auth-form";
 
-export function SignUpForm() {
+export function SignUpForm({ invitation }: { invitation: string | null }) {
   const [sent, setSent] = useState(false);
   const { pending, error, onSubmit } = useAuthForm(
     (value) =>
@@ -14,7 +14,9 @@ export function SignUpForm() {
         name: value("name").trim(),
         email: value("email"),
         password: value("password"),
-        callbackURL: "/entrar?verificado=1",
+        callbackURL: invitation
+          ? `/entrar?verificado=1&invitacion=${invitation}`
+          : "/entrar?verificado=1",
       }),
     () => setSent(true),
   );

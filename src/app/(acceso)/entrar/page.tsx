@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormError } from "@/components/form";
 import styles from "@/components/form.module.css";
+import { readInvitationToken } from "@/modules/team/invitation-token";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Entrar · AppNet" };
@@ -9,7 +10,8 @@ export const metadata: Metadata = { title: "Entrar · AppNet" };
 export default async function SignInPage({
   searchParams,
 }: PageProps<"/entrar">) {
-  const { error, verificado, restablecida } = await searchParams;
+  const { error, verificado, restablecida, invitacion } = await searchParams;
+  const invitation = readInvitationToken(invitacion);
   const notice = verificado
     ? "Correo confirmado. Ya puedes entrar."
     : restablecida
@@ -28,12 +30,21 @@ export default async function SignInPage({
           </p>
         )
       )}
-      <SignInForm />
+      <SignInForm invitation={invitation} />
       <p>
         <Link href="/recuperar">He olvidado mi contraseña</Link>
       </p>
       <p>
-        ¿No tienes cuenta? <Link href="/crear-cuenta">Crear cuenta</Link>
+        ¿No tienes cuenta?{" "}
+        <Link
+          href={
+            invitation
+              ? `/crear-cuenta?invitacion=${invitation}`
+              : "/crear-cuenta"
+          }
+        >
+          Crear cuenta
+        </Link>
       </p>
     </main>
   );

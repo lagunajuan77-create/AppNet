@@ -1,11 +1,10 @@
-import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
-import { promisify } from "node:util";
 import { expect, type Page } from "@playwright/test";
 import {
   createBusiness,
   newAddress,
   newPerson,
+  setMembership,
   signUpAndEnter,
   test,
   type Person,
@@ -21,16 +20,6 @@ const brandForm = (page: Page) => page.getByRole("form", { name: "Marca" });
 const settingsForm = (page: Page) =>
   page.getByRole("form", { name: "Ajustes" });
 const logoUrl = (slug: string) => `/api/v1/negocios/${slug}/logo`;
-
-async function setMembership(slug: string, person: Person, role: string) {
-  const { stdout } = await promisify(execFile)(process.execPath, [
-    "e2e/set-membership.ts",
-    slug,
-    person.email,
-    role,
-  ]);
-  return stdout.trim();
-}
 
 /** Crea cuenta y negocio, abre sus ajustes y devuelve la dirección del negocio. */
 async function openSettings(page: Page, person: Person, business: string) {

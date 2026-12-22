@@ -33,6 +33,7 @@ model Business {
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
   memberships  Membership[]
+  invitations  Invitation[]
 }
 
 model User {
@@ -105,4 +106,19 @@ model Membership {
 
   @@unique([businessId, userId])
   @@index([userId])
+}
+
+/// Invitaciones pendientes. Se borran al aceptarlas o revocarlas.
+model Invitation {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  /// En minúsculas, igual que el correo de las cuentas.
+  email      String
+  /// Huella del enlace: el enlace completo solo va en el correo.
+  tokenHash  String   @unique @db.Char(64)
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, email])
 }
