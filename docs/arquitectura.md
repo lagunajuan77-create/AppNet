@@ -59,19 +59,23 @@ Next.js permite organizar las pantallas con App Router y crear endpoints mediant
 
 ## 5. Recorrido de una solicitud
 
-1. El cliente abre el enlace del negocio, rellena el formulario y elige una limpieza puntual o recurrente, con frecuencia y fecha final.
-2. La app muestra un chulito y “Solicitud recibida”. Eso confirma que el formulario llegó; **no significa que la cita ya esté aprobada**.
-3. La solicitud aparece como pendiente y el panel enseña un punto rojo.
-4. El dueño revisa la agenda, decide si acepta y, al aprobar, debe indicar el precio por visita y el método acordado: efectivo o tarjeta.
-5. Si es recurrente, al aprobar se crea la serie completa, con todas sus visitas hasta la fecha final. Si alguna tiene conflicto de horario, no se crea ninguna. Cada visita aparece en los calendarios semanal y mensual y, si hay equipo, se puede asignar.
-6. La app comunica al cliente el resultado y el precio acordado. La primera etapa puede abrir WhatsApp con el mensaje preparado; el envío integrado se añade después.
+Se construye en tres partes: **2A**, recibir solicitudes puntuales; **2B**, aprobarlas o rechazarlas; y **2C**, añadir las recurrentes. El alcance y los criterios de cada una están en el [plan de trabajo](plan-de-trabajo.md).
+
+1. El cliente abre la página publicada del negocio y rellena el formulario, sin crear una cuenta. En la 2A la limpieza es puntual; la 2C añade la frecuencia y la fecha final.
+2. La app muestra un chulito y “Solicitud recibida”, e indica que está pendiente. Eso confirma que el formulario llegó; **no significa que la cita ya esté aprobada**.
+3. La solicitud aparece en la bandeja del propietario y el panel enseña un punto rojo mientras quede alguna pendiente. En este punto no existe ninguna cita ni ningún pago.
+4. El propietario (2B) la rechaza o la aprueba. Al aprobar, confirma la fecha, la hora y la duración, elige quién la hace e indica el precio por visita y el método acordado: efectivo o tarjeta. La cita y su pago pendiente se crean juntos o no se crea ninguno, y en la misma operación se crea o se vincula la ficha del cliente.
+5. Si es recurrente (2C), se comprueban todas las fechas antes de crear nada. Sin conflictos, se crea la serie completa, con todas sus visitas y sus pagos pendientes hasta la fecha final, que no puede superar los 12 meses desde la primera visita. Si alguna tiene conflicto, no se crea ninguna. Los calendarios semanal y mensual llegan en la etapa 3.
+6. La app prepara un texto con el resultado y el precio acordado para que el propietario lo envíe. El enlace a WhatsApp y el historial de conversaciones llegan en la etapa 4.
 
 Las solicitudes pendientes no bloquean la agenda como citas aprobadas. La aprobación comprueba la disponibilidad de todas las visitas, también las de una serie, para no crear solapamientos:
 
 - **Modo individual:** el negocio tiene un único calendario; dos visitas aprobadas no pueden ocupar el mismo horario.
 - **Modo equipo:** la disponibilidad es por persona. Dos visitas pueden coincidir si las hacen personas distintas, pero no si las hace la misma.
-- Una visita sin asignar se comprueba en el momento de asignarle una persona.
-- **Si hay conflictos en una serie:** la solicitud sigue pendiente y se muestran las fechas afectadas para poder ajustarla. Nunca se crea solo una parte de las citas sin avisar.
+- En modo equipo, una visita puntual puede aprobarse sin asignar; su comprobación queda pendiente hasta que se le asigne una persona. Una serie recurrente, en cambio, exige una persona asignada antes de aprobarse, para comprobar todas sus fechas.
+- **Si hay conflicto en una visita puntual:** no se crea la cita ni el pago, y la solicitud sigue pendiente.
+- **Si hay conflictos en una serie:** la solicitud sigue pendiente y se muestran todas las fechas afectadas para poder ajustarla. Nunca se crea solo una parte de las citas.
+- **Aprobaciones simultáneas:** la comprobación y la creación van en la misma transacción, con un bloqueo por negocio, para que dos aprobaciones a la vez no ocupen el mismo hueco ni dupliquen una cita.
 
 ## 6. Datos principales
 
@@ -79,8 +83,9 @@ Todas las tablas de negocio llevarán `businessId` para separar los datos de cad
 
 ```text
 Business ──< Membership >── User
-Business ──< Customer ──< BookingRequest ──< AppointmentSeries ──< Appointment
-Appointment ── Payment
+Business ──< BookingRequest ──< Appointment ── Payment
+BookingRequest ── AppointmentSeries ──< Appointment   (solo recurrentes)
+Business ──< Customer ──< Appointment
 Business ──< Service
 Business ──< InventoryProduct ──< StockMovement
 Business ──< Supplier ──< PurchaseOrder ──< PurchaseOrderLine
@@ -90,9 +95,9 @@ Business ──< AuditEvent
 ```
 
 - **Business / Membership:** negocio, ajustes, logo, colores, zona horaria y quién puede entrar.
-- **Customer / Service:** clientes y tipos de limpieza.
-- **BookingRequest:** lo que el cliente pidió; guarda estado pendiente, aceptada o rechazada y los detalles de repetición.
-- **AppointmentSeries / Appointment:** regla recurrente y cada visita concreta. El precio acordado se guarda por visita, aunque se proponga igual para toda la serie.
+- **Customer / Service:** clientes y tipos de limpieza. La ficha del cliente se crea o se vincula al aprobar (2B), para que un formulario público no pueda crear ni cambiar clientes. Hasta que haya servicios propios por negocio, los tipos de limpieza son una lista fija.
+- **BookingRequest:** lo que el cliente pidió, con sus datos de contacto; guarda estado pendiente, aceptada o rechazada y, desde la 2C, los detalles de repetición.
+- **AppointmentSeries / Appointment:** regla recurrente (2C) y cada visita concreta (2B). Una visita puntual no tiene serie. Cada visita guarda su duración, necesaria para comprobar los conflictos. El precio acordado se guarda por visita, aunque se proponga igual para toda la serie.
 - **Payment:** cobro vinculado a cada visita, con método (efectivo o tarjeta), importe y estado (pendiente o cobrado). Se crea como pendiente al aprobar la visita.
 - **InventoryProduct / StockMovement:** producto y cada entrada, salida, corrección o recepción de compra. No se borra el historial para ocultar cambios.
 - **Supplier / PurchaseOrder / PurchaseOrderLine / Receipt:** proveedor, artículos, estado del pedido y recepción.

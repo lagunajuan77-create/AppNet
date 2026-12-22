@@ -64,17 +64,75 @@ Se divide en tres partes, que se terminan y revisan por separado.
 
 ## Etapa 2 — Solicitudes y aprobación
 
-- Activar en la página de reservas el formulario para que los clientes envíen solicitudes de limpieza puntual o recurrente.
-- Pantalla de confirmación con chulito, claramente separada de una cita aprobada.
-- Bandeja de solicitudes pendientes con punto rojo.
-- Aprobación que obliga a poner el precio por visita y elegir efectivo o tarjeta, y crea un `Payment` pendiente por visita.
-- Repetición semanal, quincenal o mensual: al aprobar se crea la serie completa, con todas sus visitas hasta la fecha elegida.
-- Comprobación de conflictos de horario al aprobar: por persona en modo equipo y con un único calendario en modo individual.
-- Si alguna visita tiene conflicto, no se crea ninguna: la solicitud sigue pendiente y se muestran las fechas afectadas para poder ajustarla.
-- Asignación al dueño o a alguien del equipo.
-- Mensaje de aceptación o rechazo para el cliente.
+Se divide en tres partes, que se terminan y revisan por separado.
 
-**Lista para avanzar cuando:** la solicitud queda pendiente hasta que el dueño la revise, el precio y el método aparecen en la cita aprobada, y aprobar una solicitud recurrente crea todas sus visitas sin duplicados ni solapamientos o, si hay conflictos, no crea ninguna y muestra las fechas afectadas.
+### Etapa 2A — Solicitudes puntuales
+
+- Activar el formulario en la página pública de los negocios publicados. Sustituye al aviso de que las solicitudes online aún no están disponibles.
+- Pedir solo los datos mínimos: nombre, teléfono, tipo de limpieza, zona o código postal, fecha y hora preferidas y, si el cliente quiere, detalles. No se pide crear una cuenta.
+- Tipos de limpieza iniciales, iguales para todos los negocios: hogar, oficina y limpieza profunda.
+- Mostrar una confirmación con chulito que diga que la solicitud se ha recibido y está **pendiente**, claramente separada de una cita aprobada.
+- Mostrar al propietario una bandeja con sus solicitudes y un punto rojo mientras tenga alguna pendiente. En la 2A el punto sigue encendido, porque resolver solicitudes llega en la 2B. Los miembros no ven la bandeja ni los datos de los clientes.
+- Proteger el formulario, porque cualquiera puede usarlo: validar los datos y limitar los envíos en el servidor, y no duplicar una solicitud por un doble clic. Antes de publicar la app, ese límite debe funcionar entre todas sus instancias (etapa 6).
+- Explicar junto al formulario para qué se usan los datos.
+- No crear citas ni pagos. Todavía no se puede aprobar, rechazar ni pedir repetición.
+
+**Lista para avanzar cuando:**
+
+- Un cliente sin cuenta envía una solicitud desde un negocio publicado y ve el chulito con el texto de pendiente.
+- Un borrador o una página retirada no aceptan solicitudes, aunque el formulario ya estuviera abierto.
+- El servidor rechaza datos incompletos, no válidos o con una fecha pasada, y el cliente no pierde lo que escribió.
+- La solicitud aparece una sola vez, únicamente en la bandeja del negocio elegido, y activa su punto rojo.
+- Ni los miembros, ni otros propietarios, ni quien no ha entrado pueden ver las solicitudes o los datos de los clientes.
+- El límite de envíos frena los abusos sin impedir una solicitud normal.
+- Enviar una solicitud no crea ninguna cita ni ningún pago.
+
+### Etapa 2B — Aprobación puntual
+
+- El propietario aprueba o rechaza una solicitud puntual pendiente.
+- Para aprobar debe confirmar la fecha, la hora y la duración, y poner el precio por visita y el método acordado: efectivo o tarjeta.
+- Asignar la visita al propietario o a alguien del equipo. En modo equipo, una visita puntual también puede quedar sin asignar; en modo individual corresponde al propietario.
+- Comprobar los conflictos de horario al aprobar: por persona en modo equipo y con un único calendario en modo individual. Una visita sin asignar se comprueba al asignarla.
+- Al aprobar, crear la cita y su `Payment` pendiente en una sola operación: se guardan los dos o ninguno.
+- Crear o vincular la ficha del cliente en esa misma operación, nunca al enviar la solicitud. Rechazar no crea ninguna ficha.
+- Si hay conflicto, no crear nada: la solicitud sigue pendiente, se indica el motivo y se puede cambiar la fecha, la hora, la duración o la persona.
+- Preparar un texto de aceptación o rechazo para que el propietario lo copie y se lo envíe al cliente. El enlace a WhatsApp y el historial de conversaciones son de la etapa 4.
+
+**Lista para avanzar cuando:**
+
+- No se puede aprobar sin duración, precio válido y método de pago.
+- Aprobar crea exactamente una cita y un pago pendiente, con el precio y el método acordados. Si algo falla a mitad, no queda ninguno de los dos.
+- Enviar o rechazar una solicitud no crea ninguna ficha de cliente. Aprobarla crea la ficha o la vincula a una que ya existe en ese negocio, sin duplicarla ni usar la de otro.
+- Un conflicto deja la solicitud pendiente, sin cita ni pago, y al corregirlo se puede aprobar.
+- Dos personas distintas pueden trabajar a la misma hora en modo equipo; la misma persona no. En modo individual no se solapan dos visitas.
+- Aprobar dos veces a la vez no duplica la cita, y dos aprobaciones simultáneas no pueden ocupar el mismo hueco.
+- Rechazar no crea cita ni pago, y una solicitud ya resuelta no se puede volver a resolver.
+- El punto rojo desaparece al resolver la última solicitud pendiente.
+- Solo el propietario puede aprobar, rechazar y asignar, y solo a personas de su negocio.
+
+### Etapa 2C — Solicitudes recurrentes
+
+- Añadir al formulario la repetición semanal, quincenal o mensual hasta una fecha elegida.
+- En modo equipo, exigir una persona asignada antes de aprobar una serie: sin ella no se pueden comprobar los conflictos. En modo individual corresponde al propietario.
+- Antes de aprobar, mostrar al propietario todas las fechas que se van a crear.
+- Aplicar a cada visita de la serie el precio, el método, la duración y la persona acordados.
+- Comprobar todas las fechas antes de crear nada. Si no hay conflictos, crear en una sola operación la serie, todas sus citas y un `Payment` pendiente por cita.
+- Si hay algún conflicto, no crear ninguna cita ni ningún pago: la solicitud sigue pendiente y se muestran todas las fechas afectadas para poder ajustarla.
+- Si un mes no tiene el día elegido, usar el último día de ese mes y retomar después el día original. Por ejemplo, el 31 de enero pasa al 28 o 29 de febrero y vuelve al 31 en marzo.
+- La fecha final no puede superar los 12 meses desde la primera visita.
+
+**Lista para avanzar cuando:**
+
+- Las tres frecuencias crean las fechas correctas, incluida la última si coincide con la fecha final, sin pasarse de ella.
+- El servidor rechaza una fecha final anterior a la primera visita o a más de 12 meses de ella.
+- En modo equipo no se puede aprobar una serie sin una persona asignada.
+- La hora local se mantiene al cambiar entre horario de invierno y de verano, y los meses cortos siguen la regla acordada.
+- Aprobar crea exactamente una cita y un pago pendiente por fecha, sin duplicados aunque se apruebe dos veces a la vez.
+- Con un solo conflicto no se crea nada, la solicitud sigue pendiente y se muestran todas las fechas afectadas, no solo la primera.
+- Después de ajustar la solicitud se puede aprobar la serie completa.
+- Las solicitudes puntuales siguen funcionando igual.
+
+Quedan fuera de la etapa 2 cambiar o cancelar visitas de una serie ya creada, que es de la etapa 3, y el historial de conversaciones, que es de la etapa 4.
 
 ## Etapa 3 — Agenda y equipo
 
@@ -87,7 +145,7 @@ Se divide en tres partes, que se terminan y revisan por separado.
 ## Etapa 4 — Clientes y WhatsApp
 
 - Ficha de cliente con contacto e historial de servicios.
-- Área de mensajes vinculada a cada cliente.
+- Área de mensajes vinculada a cada cliente, con el historial de conversaciones.
 - Primer envío mediante enlace a WhatsApp con texto preparado.
 - Después, conexión de WhatsApp Business y recepción de estados cuando estén disponibles las credenciales e integración.
 
@@ -112,7 +170,7 @@ Se divide en tres partes, que se terminan y revisan por separado.
 - Revisar textos, privacidad y uso desde teléfono.
 - Elegir alojamiento, dominio, proveedor de base de datos y almacenamiento de logos.
 - Antes de activar Resend para invitaciones, comprobar que se cumple la condición de la etapa 1B2: un límite de envíos que cuente los reenvíos.
-- Antes de publicar, configurar un límite de intentos compartido entre todos los servidores (ahora se guarda en la memoria de cada uno) y confiar solo en la dirección IP que proporcione el proxy configurado.
+- Antes de publicar, configurar un límite de intentos y de envío de solicitudes compartido entre todos los servidores (ahora se guarda en la memoria de cada uno) y confiar solo en la dirección IP que proporcione el proxy configurado.
 - Publicar una versión piloto para un negocio y corregir los problemas antes de invitar más personas.
 
 **Lista para lanzar cuando:** se puede recuperar una copia, usar la app desde fuera del ordenador y completar los recorridos principales sin ayuda del desarrollador.
@@ -131,4 +189,4 @@ Se divide en tres partes, que se terminan y revisan por separado.
 
 ## Primer paso al terminar este plano
 
-Con la **Etapa 0** construida, seguir con la **1A** y después la **1B**. La primera función del prototipo que se moverá a la app real será el recorrido de solicitud y aprobación (**Etapa 2**), porque conecta al cliente con la agenda y define el precio de cada servicio. Después añadiremos el inventario sin rehacer la base.
+Con la **Etapa 0** construida, seguir con la **1A** y después la **1B**. La primera función del prototipo que se moverá a la app real será el recorrido de solicitud y aprobación (**Etapa 2**, dividida en **2A**, **2B** y **2C**), porque conecta al cliente con la agenda y define el precio de cada servicio. Después añadiremos el inventario sin rehacer la base.
