@@ -42,12 +42,25 @@ Se divide en tres partes, que se terminan y revisan por separado.
 
 **Lista para avanzar cuando:** una persona invitada entra solo en el negocio que la invitó y solo puede hacer lo que permite su papel.
 
+**Condición antes de activar Resend para invitaciones:** implementar un límite de envíos por tiempo que cuente también los reenvíos. El máximo de 20 invitaciones pendientes no los limita. Puede hacerse en una etapa posterior, pero hasta entonces las invitaciones solo usan el correo local de pruebas.
+
 #### Etapa 1B3 — Dirección pública y vista previa
 
-- Preparar la dirección pública del negocio.
-- Mostrar una vista previa de la página de reservas con su marca, todavía sin enviar solicitudes. El formulario se activa en la etapa 2.
+- Usar como dirección pública el identificador ya generado al crear el negocio. En esta etapa no se puede cambiar.
+- Empezar siempre como borrador. Solo el propietario puede ver la vista previa del borrador, publicar la página y retirar la publicación.
+- Mostrar en la página publicada el nombre, el logo y los colores, también a quien no tiene cuenta.
+- Mostrar el teléfono solo si el propietario activa expresamente esa opción, desactivada por defecto.
+- No mostrar el correo ni información interna del negocio.
+- No aceptar solicitudes. Hasta la etapa 2, la página indica que las solicitudes online aún no están disponibles y no incluye el formulario.
 
-**Lista para avanzar cuando:** cada negocio de prueba tiene su dirección y ve su marca en la vista previa.
+**Lista para avanzar cuando:**
+
+- Cada negocio de prueba tiene su propia dirección pública y muestra solo su marca.
+- Un borrador solo lo ve su propietario: ni los miembros, ni otras cuentas, ni quien no ha entrado pueden abrirlo, y tampoco su logo desde la ruta pública.
+- El servidor impide que alguien que no sea el propietario publique, retire la publicación o cambie la opción del teléfono.
+- Al publicar, cualquiera puede abrir la página; al retirarla, deja de estar disponible.
+- El teléfono no aparece por defecto, aparece al activar la opción y desaparece al desactivarla.
+- La página publicada no contiene el correo ni información interna, no incluye el formulario y avisa de que las solicitudes online aún no están disponibles.
 
 ## Etapa 2 — Solicitudes y aprobación
 
@@ -98,6 +111,7 @@ Se divide en tres partes, que se terminan y revisan por separado.
 - Añadir recorridos principales de Playwright: enviar solicitud, aprobarla, verla en la agenda, recibir pedido y actualizar stock.
 - Revisar textos, privacidad y uso desde teléfono.
 - Elegir alojamiento, dominio, proveedor de base de datos y almacenamiento de logos.
+- Antes de activar Resend para invitaciones, comprobar que se cumple la condición de la etapa 1B2: un límite de envíos que cuente los reenvíos.
 - Antes de publicar, configurar un límite de intentos compartido entre todos los servidores (ahora se guarda en la memoria de cada uno) y confiar solo en la dirección IP que proporcione el proxy configurado.
 - Publicar una versión piloto para un negocio y corregir los problemas antes de invitar más personas.
 
