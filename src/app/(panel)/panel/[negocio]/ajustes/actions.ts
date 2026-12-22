@@ -9,6 +9,7 @@ import {
   timeZones,
   workModes,
 } from "@/modules/brand/options";
+import { isPhone } from "@/modules/brand/phone";
 import { updatePublicPage } from "@/modules/brand/public-page";
 import { updateBrand, updateSettings } from "@/modules/brand/settings";
 import { BUSINESS_NAME_MAX_LENGTH } from "@/modules/identity/businesses";
@@ -41,11 +42,11 @@ function readText(formData: FormData, name: string) {
 }
 
 export async function updateBrandAction(
-  slug: string,
   previous: FormState<BrandValues>,
   formData: FormData,
 ): Promise<FormState<BrandValues>> {
   await requireUser();
+  const slug = readText(formData, "slug");
   const values = {
     name: readText(formData, "name"),
     primaryColor: readText(formData, "primaryColor").toLowerCase(),
@@ -87,11 +88,11 @@ export async function updateBrandAction(
 }
 
 export async function updateSettingsAction(
-  slug: string,
   previous: FormState<SettingsValues>,
   formData: FormData,
 ): Promise<FormState<SettingsValues>> {
   await requireUser();
+  const slug = readText(formData, "slug");
   const values = {
     workMode: readText(formData, "workMode"),
     phone: readText(formData, "phone"),
@@ -105,8 +106,7 @@ export async function updateSettingsAction(
   if (!isOption(workModes, workMode)) return fail("Elige cómo trabajas.");
   if (!isOption(currencies, currency)) return fail("Elige una moneda.");
   if (!isOption(timeZones, timeZone)) return fail("Elige una zona horaria.");
-  const digits = phone.replaceAll(/\D/g, "").length;
-  if (phone && (!/^\+?[\d ()-]+$/.test(phone) || digits < 6 || digits > 15)) {
+  if (phone && !isPhone(phone)) {
     return fail("Escribe un teléfono válido, por ejemplo +34 600 123 456.");
   }
 

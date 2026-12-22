@@ -32,7 +32,8 @@
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: 3rem;
   padding: 0.7rem 0.85rem;
@@ -43,6 +44,10 @@
   font: inherit;
   font-size: 1rem;
   font-weight: 400;
+}
+
+.field textarea {
+  resize: vertical;
 }
 
 .field input[type="color"] {

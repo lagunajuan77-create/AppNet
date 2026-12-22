@@ -8,6 +8,7 @@ import {
   timeZones,
   workModes,
 } from "@/modules/brand/options";
+import { countPendingRequests } from "@/modules/bookings/requests";
 import { getOwnBusiness } from "@/modules/identity/businesses";
 import { requireUser } from "@/modules/identity/session";
 import styles from "./business.module.css";
@@ -17,11 +18,6 @@ export const metadata: Metadata = { title: "Negocio · AppNet" };
 const roleNames = { OWNER: "Propietario", MEMBER: "Miembro" };
 
 const upcoming: { icon: IconName; title: string; text: string }[] = [
-  {
-    icon: "inbox",
-    title: "Solicitudes",
-    text: "Tus clientes te pedirán limpiezas desde tu página.",
-  },
   {
     icon: "calendar",
     title: "Agenda",
@@ -42,6 +38,8 @@ export default async function BusinessPage({
   if (!business) notFound();
 
   const { currency, timeZone, phone } = business;
+  const pending =
+    business.role === "OWNER" ? await countPendingRequests(business.slug) : 0;
   const steps = [
     { label: "Crear tu negocio", done: true },
     { label: "Subir tu logo", done: Boolean(business.logoKey) },
@@ -74,6 +72,19 @@ export default async function BusinessPage({
         <h1>{business.name}</h1>
         <span className={styles.badge}>{roleNames[business.role]}</span>
       </section>
+
+      {pending > 0 && (
+        <Link
+          href={`/panel/${business.slug}/solicitudes`}
+          className={styles.alert}
+        >
+          <Icon name="inbox" size={24} />
+          {pending === 1
+            ? "Tienes 1 solicitud pendiente"
+            : `Tienes ${pending} solicitudes pendientes`}
+          <Icon name="arrow" />
+        </Link>
+      )}
 
       <dl className={styles.details}>
         {details.map(({ icon, label, value }) => (

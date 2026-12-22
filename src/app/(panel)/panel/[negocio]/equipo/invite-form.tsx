@@ -6,10 +6,12 @@ import styles from "@/components/form.module.css";
 import { inviteAction } from "./actions";
 
 export function InviteForm({ slug }: { slug: string }) {
-  const [state, action, pending] = useActionState(
-    inviteAction.bind(null, slug),
-    { attempt: 0, email: "" },
-  );
+  // El negocio va en un campo: usar `bind` aquí bloquea el servidor si se
+  // envía antes de cargar el JavaScript.
+  const [state, action, pending] = useActionState(inviteAction, {
+    attempt: 0,
+    email: "",
+  });
 
   return (
     <form
@@ -18,6 +20,7 @@ export function InviteForm({ slug }: { slug: string }) {
       className={styles.form}
       aria-label="Invitar"
     >
+      <input type="hidden" name="slug" value={slug} />
       <Field
         label="Correo de la persona"
         name="email"

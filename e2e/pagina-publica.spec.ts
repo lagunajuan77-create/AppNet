@@ -73,6 +73,9 @@ test("el borrador solo lo ve su propietario y se puede publicar y retirar", asyn
   await expect(page).toHaveURL(publicPath);
   await expect(page.getByRole("note")).toContainText("Vista previa");
   await expect(
+    page.getByRole("button", { name: "Enviar solicitud" }),
+  ).toBeDisabled();
+  await expect(
     page.getByRole("heading", { name: "Limpiezas Carla" }),
   ).toBeVisible();
   for (const visitor of [anonymous, memberPage, outsider]) {
@@ -102,13 +105,10 @@ test("el borrador solo lo ve su propietario y se puede publicar y retirar", asyn
     anonymous.getByRole("heading", { name: "Limpiezas Carla" }).locator(".."),
   ).toHaveCSS("background-color", "rgb(37, 68, 95)");
 
-  // Avisa de que no hay solicitudes, sin formulario ni datos internos.
-  await expect(anonymous.getByRole("main")).toContainText(
-    "Las solicitudes online aún no están disponibles.",
-  );
+  // El formulario está activo y la página no contiene datos internos.
   await expect(
-    anonymous.locator("form, input, textarea, select, button"),
-  ).toHaveCount(0);
+    anonymous.getByRole("button", { name: "Enviar solicitud" }),
+  ).toBeEnabled();
   const businessId = await setMembership(slug, member, "MEMBER");
   const html = await (await anonymous.request.get(publicPath)).text();
   for (const secret of [

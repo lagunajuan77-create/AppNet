@@ -27,20 +27,23 @@ const errors: Record<Exclude<InviteResult, "sent">, string> = {
 const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+function readText(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
 export async function inviteAction(
-  slug: string,
   previous: InviteState,
   formData: FormData,
 ): Promise<InviteState> {
   await requireUser();
-  const value = formData.get("email");
-  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  const email = readText(formData, "email").toLowerCase();
   const attempt = previous.attempt + 1;
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return { attempt, email, error: "Escribe un correo válido." };
   }
 
-  const result = await inviteMember(slug, email);
+  const result = await inviteMember(readText(formData, "slug"), email);
   revalidatePath("/panel", "layout");
   return result === "sent"
     ? { attempt, email: "", sentTo: email }

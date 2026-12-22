@@ -72,6 +72,23 @@
   font-weight: 700;
 }
 
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1.1rem 1.4rem;
+  border: 1px solid #f0b4ae;
+  border-left: 0.5rem solid #d92d20;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.alert svg:last-child {
+  margin-left: auto;
+}
+
 .card {
   padding: 1.4rem;
   border: 1px solid var(--line);

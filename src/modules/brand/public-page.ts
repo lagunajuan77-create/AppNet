@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
 import { cache } from "react";
+import { requestDateRange } from "@/modules/bookings/local-date";
 import {
   getOwnBusiness,
   requireOwnedBusiness,
@@ -27,6 +28,7 @@ export const getPublicPage = cache(async (slug: string) => {
       phone: true,
       showPhone: true,
       isPublished: true,
+      timeZone: true,
     },
   });
   if (!business) return null;
@@ -35,8 +37,12 @@ export const getPublicPage = cache(async (slug: string) => {
     if (own?.role !== "OWNER") return null;
   }
 
-  const { showPhone, phone, ...visible } = business;
-  return { ...visible, phone: showPhone ? phone : null };
+  const { showPhone, phone, timeZone, ...visible } = business;
+  return {
+    ...visible,
+    phone: showPhone ? phone : null,
+    dates: requestDateRange(timeZone),
+  };
 });
 
 export async function updatePublicPage(

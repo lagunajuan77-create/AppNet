@@ -19,25 +19,26 @@ enum MembershipRole {
 }
 
 model Business {
-  id           String       @id @default(uuid()) @db.Uuid
+  id           String           @id @default(uuid()) @db.Uuid
   name         String
-  slug         String       @unique
-  workMode     WorkMode     @default(SOLO)
-  timeZone     String       @default("Europe/Madrid")
-  currency     String       @default("EUR") @db.Char(3)
+  slug         String           @unique
+  workMode     WorkMode         @default(SOLO)
+  timeZone     String           @default("Europe/Madrid")
+  currency     String           @default("EUR") @db.Char(3)
   phone        String?
-  primaryColor String       @default("#214c3d") @db.Char(7)
-  accentColor  String       @default("#d8f0b5") @db.Char(7)
+  primaryColor String           @default("#214c3d") @db.Char(7)
+  accentColor  String           @default("#d8f0b5") @db.Char(7)
   /// Clave del archivo en el almacenamiento, nunca una ruta del ordenador.
   logoKey      String?
   /// La página pública empieza como borrador, que solo ve el propietario.
-  isPublished  Boolean      @default(false)
+  isPublished  Boolean          @default(false)
   /// El teléfono solo sale en la página pública si el propietario lo activa.
-  showPhone    Boolean      @default(false)
-  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  showPhone    Boolean          @default(false)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
   memberships  Membership[]
   invitations  Invitation[]
+  requests     BookingRequest[]
 }
 
 model User {
@@ -125,4 +126,47 @@ model Invitation {
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@unique([businessId, email])
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum CleaningType {
+  HOME
+  OFFICE
+  DEEP
+}
+
+/// Lo que pide un cliente desde la página pública. No es una cita.
+model BookingRequest {
+  id            String        @id @default(uuid()) @db.Uuid
+  businessId    String        @db.Uuid
+  status        BookingStatus @default(PENDING)
+  /// Identifica el envío: un doble clic no crea dos solicitudes.
+  submissionId  String        @unique @db.Uuid
+  name          String
+  phone         String
+  cleaningType  CleaningType
+  area          String
+  /// Día y hora que prefiere el cliente, según el reloj del negocio.
+  preferredDate DateTime      @db.Date
+  preferredTime String        @db.Char(5)
+  details       String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, status, createdAt])
+}
+
+/// Contadores de los límites de uso, compartidos entre servidores.
+model RateLimit {
+  /// Huella de quien envía: no se guarda su dirección IP.
+  key     String   @id @db.Char(64)
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
 }

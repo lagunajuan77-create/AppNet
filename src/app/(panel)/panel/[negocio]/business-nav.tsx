@@ -7,13 +7,16 @@ import styles from "./layout.module.css";
 
 export function BusinessNav({
   slug,
-  canEdit,
+  isOwner,
+  pending,
 }: {
   slug: string;
-  canEdit: boolean;
+  isOwner: boolean;
+  pending: number;
 }) {
   const pathname = usePathname();
   const home = `/panel/${slug}`;
+  const requests = `${home}/solicitudes`;
   const team = `${home}/equipo`;
   const settings = `${home}/ajustes`;
   const current = (path: string) => (pathname === path ? "page" : undefined);
@@ -23,8 +26,21 @@ export function BusinessNav({
       <Link href={home} aria-current={current(home)}>
         <Icon name="home" /> Inicio
       </Link>
-      {canEdit && (
+      {isOwner && (
         <>
+          <Link href={requests} aria-current={current(requests)}>
+            <span className={styles.dotted}>
+              <Icon name="inbox" />
+              {pending > 0 && (
+                <span
+                  role="img"
+                  aria-label={`Pendientes: ${pending}`}
+                  className={styles.dot}
+                />
+              )}
+            </span>{" "}
+            Solicitudes
+          </Link>
           <Link href={team} aria-current={current(team)}>
             <Icon name="team" /> Equipo
           </Link>

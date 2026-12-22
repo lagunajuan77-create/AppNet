@@ -1,4 +1,8 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 import styles from "./form.module.css";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string };
@@ -28,6 +32,19 @@ export function SelectField({ label, options, ...select }: SelectFieldProps) {
           </option>
         ))}
       </select>
+    </label>
+  );
+}
+
+type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+};
+
+export function TextAreaField({ label, ...textarea }: TextAreaFieldProps) {
+  return (
+    <label className={styles.field}>
+      {label}
+      <textarea {...textarea} />
     </label>
   );
 }

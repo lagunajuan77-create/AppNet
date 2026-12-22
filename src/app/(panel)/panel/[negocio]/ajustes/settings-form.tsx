@@ -9,10 +9,12 @@ import { updateSettingsAction, type SettingsValues } from "./actions";
 type Props = { slug: string; values: SettingsValues };
 
 export function SettingsForm({ slug, values }: Props) {
-  const [state, action, pending] = useActionState(
-    updateSettingsAction.bind(null, slug),
-    { attempt: 0, values },
-  );
+  // El negocio va en un campo: usar `bind` aquí bloquea el servidor si se
+  // envía antes de cargar el JavaScript.
+  const [state, action, pending] = useActionState(updateSettingsAction, {
+    attempt: 0,
+    values,
+  });
 
   return (
     <form
@@ -21,6 +23,7 @@ export function SettingsForm({ slug, values }: Props) {
       className={styles.form}
       aria-label="Ajustes"
     >
+      <input type="hidden" name="slug" value={slug} />
       <SelectField
         label="¿Cómo trabajas?"
         name="workMode"

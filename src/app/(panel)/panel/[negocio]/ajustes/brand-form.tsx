@@ -14,10 +14,12 @@ type Props = {
 };
 
 export function BrandForm({ slug, values, hasLogo, nameMaxLength }: Props) {
-  const [state, action, pending] = useActionState(
-    updateBrandAction.bind(null, slug),
-    { attempt: 0, values },
-  );
+  // El negocio va en un campo: usar `bind` aquí bloquea el servidor si se
+  // envía antes de cargar el JavaScript.
+  const [state, action, pending] = useActionState(updateBrandAction, {
+    attempt: 0,
+    values,
+  });
   const [fileError, setFileError] = useState<string | null>(null);
 
   function checkFile({ target }: ChangeEvent<HTMLInputElement>) {
@@ -34,6 +36,7 @@ export function BrandForm({ slug, values, hasLogo, nameMaxLength }: Props) {
       className={styles.form}
       aria-label="Marca"
     >
+      <input type="hidden" name="slug" value={slug} />
       <Field
         label="Nombre del negocio"
         name="name"
