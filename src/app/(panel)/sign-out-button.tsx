@@ -1,20 +1,15 @@
 "use client";
 
+import { useActionState } from "react";
 import { FormError, SubmitButton } from "@/components/form";
-import { authClient } from "@/modules/identity/auth-client";
-import { useAuthForm } from "@/modules/identity/use-auth-form";
+import { signOutAction } from "./actions";
 
 export function SignOutButton() {
-  const { pending, error, onSubmit } = useAuthForm(
-    () => authClient.signOut(),
-    // Carga completa para no conservar en memoria páginas privadas.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    () => window.location.assign("/entrar"),
-  );
+  const [state, action, pending] = useActionState(signOutAction, {});
 
   return (
-    <form method="post" onSubmit={onSubmit}>
-      <FormError message={error} />
+    <form action={action}>
+      <FormError message={state.error} />
       <SubmitButton pending={pending}>Salir</SubmitButton>
     </form>
   );

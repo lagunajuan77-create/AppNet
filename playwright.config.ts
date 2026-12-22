@@ -8,6 +8,7 @@ if (!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL en .env");
 // Mismo PostgreSQL, pero en una base aparte: las pruebas no tocan tus datos.
 const databaseUrl = new URL(process.env.DATABASE_URL);
 databaseUrl.pathname = "/appnet_test";
+process.env.E2E_DATABASE_URL = databaseUrl.href;
 
 const baseURL = "http://localhost:3100";
 
@@ -32,6 +33,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
       BETTER_AUTH_URL: baseURL,
       EMAIL_PROVIDER: "local",
+      LOCAL_STORAGE_DIR: "test-results/archivos",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

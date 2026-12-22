@@ -1,0 +1,104 @@
+.shell {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  height: 100vh;
+  padding: 1.5rem 1rem;
+  background-color: var(--brand);
+  color: var(--on-brand);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 0.5rem;
+}
+
+.brand strong {
+  min-width: 0;
+  font:
+    800 1.1rem/1.2 var(--font-title),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nav {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.9rem;
+  padding: 0 0.85rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: color-mix(in srgb, var(--on-brand) 10%, transparent);
+}
+
+.nav a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.signOut {
+  margin-top: auto;
+}
+
+.signOut button {
+  width: 100%;
+  border-color: color-mix(in srgb, var(--on-brand) 35%, transparent);
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    height: auto;
+    padding: 1rem;
+  }
+
+  .nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  .signOut {
+    margin: 0;
+  }
+}

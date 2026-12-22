@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { WelcomeShell } from "@/components/welcome-shell";
 import styles from "@/components/form.module.css";
 import {
   BUSINESS_NAME_MAX_LENGTH,
@@ -14,11 +15,13 @@ export default async function CreateBusinessPage() {
   if ((await listOwnBusinesses()).length > 0) redirect("/panel");
 
   return (
-    <main className={styles.page}>
-      <h1>Crea tu negocio</h1>
-      <p>Empezará con euros (EUR) y la hora de Madrid.</p>
-      <CreateBusinessForm maxLength={BUSINESS_NAME_MAX_LENGTH} />
-      <SignOutButton />
-    </main>
+    <WelcomeShell>
+      <main className={styles.page}>
+        <h1>Crea tu negocio</h1>
+        <p>Empezará con euros (EUR) y la hora de Madrid.</p>
+        <CreateBusinessForm maxLength={BUSINESS_NAME_MAX_LENGTH} />
+        <SignOutButton />
+      </main>
+    </WelcomeShell>
   );
 }

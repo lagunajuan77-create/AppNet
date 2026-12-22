@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { cache } from "react";
 import { getPrisma } from "@/server/database/client";
 import { requireUser } from "./session";
 
@@ -21,23 +22,41 @@ export async function listOwnBusinesses() {
   const user = await requireUser();
   return getPrisma().business.findMany({
     where: { memberships: { some: { userId: user.id } } },
-    select: { name: true, slug: true },
+    select: {
+      name: true,
+      slug: true,
+      primaryColor: true,
+      accentColor: true,
+      logoKey: true,
+    },
     orderBy: { createdAt: "asc" },
   });
 }
 
 /** Devuelve `null` tanto si no existe como si la persona no pertenece a él. */
-export async function getOwnBusiness(slug: string) {
+export const getOwnBusiness = cache(async (slug: string) => {
   const user = await requireUser();
   const membership = await getPrisma().membership.findFirst({
     where: { userId: user.id, business: { slug } },
     select: {
       role: true,
-      business: { select: { name: true, currency: true, timeZone: true } },
+      business: {
+        select: {
+          name: true,
+          slug: true,
+          workMode: true,
+          phone: true,
+          currency: true,
+          timeZone: true,
+          primaryColor: true,
+          accentColor: true,
+          logoKey: true,
+        },
+      },
     },
   });
   return membership && { ...membership.business, role: membership.role };
-}
+});
 
 /** Crea el primer negocio. Si la persona ya tiene uno, no crea otro. */
 export async function createFirstBusiness(name: string) {

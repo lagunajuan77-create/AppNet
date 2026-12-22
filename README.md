@@ -33,6 +33,16 @@ Con `EMAIL_PROVIDER=local` no se envía ningún correo: cada uno se guarda como 
 
 Resend está preparado, pero sin probar. Cuando haya un dominio verificado, usa `EMAIL_PROVIDER=resend` y rellena `RESEND_API_KEY` y `EMAIL_FROM`.
 
+### Logos
+
+Los logos se guardan en una carpeta privada, fuera del proyecto y de Git. Indícala en `.env`:
+
+```text
+LOCAL_STORAGE_DIR=../archivos-privados
+```
+
+La base de datos guarda solo la clave de cada archivo. El almacenamiento en la nube se añadirá en `src/server/integrations/storage` al elegir alojamiento.
+
 ### Comprobaciones
 
 ```powershell

@@ -1,0 +1,52 @@
+.main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.head h1 {
+  font-size: 2rem;
+}
+
+.head p {
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.business {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 0.5rem solid var(--brand);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font:
+    700 1.15rem var(--font-title),
+    sans-serif;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.business > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+}

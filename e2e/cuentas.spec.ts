@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import {
+  createBusiness,
   findMails,
   lastMailLink,
   newPerson,
@@ -27,6 +28,41 @@ test("crear cuenta, confirmar el correo, entrar y salir", async ({ page }) => {
   await expect(page).toHaveURL("/entrar");
   await page.goto("/panel");
   await expect(page).toHaveURL("/entrar");
+});
+
+test("salir funciona aunque la página no haya terminado de cargar", async ({
+  page,
+  browser,
+}) => {
+  await signUpAndEnter(page, newPerson("Olga"));
+
+  // Sin JavaScript, el botón se comporta como antes de activarse la página.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState: await page.context().storageState(),
+  });
+  const early = await context.newPage();
+  await early.goto("/crear-negocio");
+  await early.getByRole("button", { name: "Salir" }).click();
+  await expect(early).toHaveURL("/entrar");
+  await context.close();
+
+  // La sesión se cierra en el servidor, no solo en ese navegador.
+  await page.goto("/panel");
+  await expect(page).toHaveURL("/entrar");
+});
+
+test("después de salir, volver atrás no enseña el negocio", async ({ page }) => {
+  await signUpAndEnter(page, newPerson("Iris"));
+  await createBusiness(page, "Limpiezas Iris");
+  await page.getByRole("link", { name: "Marca y ajustes" }).click();
+  await expect(page.getByLabel("Nombre del negocio")).toBeVisible();
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL("/entrar");
+
+  await page.goBack();
+  await expect(page).toHaveURL("/entrar");
+  await expect(page.getByText("Limpiezas Iris")).toHaveCount(0);
 });
 
 test("un enlace de confirmación falso no sirve", async ({ page }) => {

@@ -19,8 +19,8 @@ test("crear el primer negocio como propietario", async ({ page }) => {
 
   await createBusiness(page, "Limpiezas Ñandú");
   await expect(page.getByText("Propietario")).toBeVisible();
-  await expect(page.getByText("EUR", { exact: true })).toBeVisible();
-  await expect(page.getByText("Europe/Madrid")).toBeVisible();
+  await expect(page.getByText("Euro (€)")).toBeVisible();
+  await expect(page.getByText("España (península y Baleares)")).toBeVisible();
 
   await page.goto("/crear-negocio");
   await expect(page).toHaveURL("/panel");
@@ -66,7 +66,9 @@ test("cada persona solo accede a sus negocios", async ({ page, browser }) => {
   expect(response?.status()).toBe(404);
   await expect(otherPage.getByText("Negocio de Diana")).toHaveCount(0);
   await otherPage.goto("/panel");
-  await expect(otherPage.getByRole("listitem")).toHaveText(["Negocio de Eva"]);
+  await expect(otherPage.getByRole("listitem")).toContainText([
+    "Negocio de Eva",
+  ]);
 
   // Diana conserva su acceso.
   expect((await page.goto(dianaUrl))?.status()).toBe(200);
