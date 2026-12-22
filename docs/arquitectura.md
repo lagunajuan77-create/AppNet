@@ -155,11 +155,19 @@ Dentro de cada módulo separamos las reglas del negocio, las operaciones y el ac
 
 ### Incidencia temporal conocida: `effect` en la herramienta de Prisma
 
-`npm audit` muestra 3 avisos altos con un mismo origen: Prisma 7.10.1 instala `effect` 3.20.0 a través de `@prisma/config`, y el fallo se corrige en `effect` 3.22.1. Llega por la dependencia de desarrollo `prisma`, la herramienta que genera el cliente y aplica migraciones.
+De los 4 avisos altos que muestra `npm audit`, 3 tienen este origen: Prisma 7.10.1 instala `effect` 3.20.0 a través de `@prisma/config`, y el fallo se corrige en `effect` 3.22.1. Llega por la dependencia de desarrollo `prisma`, la herramienta que genera el cliente y aplica migraciones.
 
 - Mantener Prisma 7.10.1 y **no** ejecutar `npm audit fix --force`, porque bajaría a Prisma 6.
 - Revisar la incidencia antes de publicar la app y retirar esta nota cuando una versión estable de Prisma 7 incluya la corrección.
 - Seguimiento: [incidencia de Prisma](https://github.com/prisma/orm/issues/31125) · [aviso de seguridad GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)
+
+### Incidencia temporal conocida: `mysql2` en la herramienta de Prisma
+
+El cuarto aviso alto es de `mysql2`. El lockfile incluye `mysql2@3.24.4` porque Prisma 7.10.1 lo instala; el fallo afecta hasta la versión 3.24.6 y se corrige en la 3.25.0. Llega por la misma herramienta de desarrollo `prisma`. El proyecto usa PostgreSQL y no se conecta a ninguna base MySQL.
+
+- Mantener Prisma 7.10.1 y **no** ejecutar `npm audit fix --force`, porque bajaría a Prisma 6.
+- Revisar la incidencia antes de publicar la app y retirar esta nota cuando una versión estable de Prisma 7 incluya `mysql2` 3.25.0 o posterior.
+- Seguimiento: [aviso de seguridad GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9)
 
 ## 10. Cómo saber que la base técnica está lista
 
