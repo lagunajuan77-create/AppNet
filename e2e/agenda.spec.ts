@@ -172,8 +172,6 @@ test("el propietario ve sus visitas por semana y por mes, y sus datos", async ({
   ]) {
     await expect(main).toContainText(text, { ignoreCase: true });
   }
-  // Solo consulta: no hay nada que enviar.
-  await expect(main.locator("form, button, input, select")).toHaveCount(0);
   await page.getByRole("link", { name: "Volver a la agenda" }).click();
   await expect(page.getByRole("list", { name: "Días del mes" })).toBeVisible();
   await expect(main.locator("form, button, input, select")).toHaveCount(0);
@@ -248,6 +246,11 @@ test("cada miembro ve solo sus visitas, sin precios ni pagos", async ({
   const own = await read(memberPage, paths["De Berta"]);
   expect(own.status).toBe(200);
   expect(own.text).toContain("Calle Mayor 1, 2.º B, 28013 Madrid");
+  // El miembro solo consulta: no hay nada que enviar.
+  await memberPage.goto(paths["De Berta"]);
+  await expect(
+    memberPage.getByRole("main").locator("form, button, input, select"),
+  ).toHaveCount(0);
   for (const secret of ["45,50", "4550", "Efectivo", "CASH", "Precio"]) {
     expect(own.text).not.toContain(secret);
   }

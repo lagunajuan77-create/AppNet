@@ -90,10 +90,37 @@ export async function readBookings(slug: string): Promise<BookingData> {
   return JSON.parse(await runBookingData("read", slug));
 }
 
-/** Identificadores de las visitas que son de una serie. */
-export async function readSeriesVisits(slug: string): Promise<string[]> {
-  return JSON.parse(await runBookingData("series-visits", slug));
+type VisitData = {
+  id: string;
+  startsAt: string;
+  durationMinutes: number;
+  status: string;
+  cancelledAt: string | null;
+  seriesId: string | null;
+  assignee: { name: string } | null;
+  customer: { name: string };
+  payment: { amountCents: number; status: string };
+};
+
+/** Las visitas, por orden, con su estado y su pago. */
+export async function readVisits(slug: string): Promise<VisitData[]> {
+  return JSON.parse(await runBookingData("visits", slug));
 }
+
+/** Pone una visita en un momento que la app no deja elegir. */
+export async function setStart(id: string, startsAt: string) {
+  await runBookingData("set-start", `${id}@${startsAt}`);
+}
+
+/** Marca como cobrado el pago de una visita: la app aún no lo hace. */
+export async function markPaid(id: string) {
+  await runBookingData("pay", id);
+}
+
+export const changeForm = (page: Page) =>
+  page.getByRole("form", { name: "Cambiar la visita" });
+export const saveChange = (page: Page) =>
+  changeForm(page).getByRole("button", { name: "Guardar cambios" });
 
 /** Deja las solicitudes como las de antes de pedir la dirección. */
 export async function forgetAddresses(slug: string) {

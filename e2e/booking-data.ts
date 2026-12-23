@@ -1,6 +1,7 @@
 // Consulta lo que se ha creado en un negocio de pruebas, o hace fallar a
 // propósito los pagos de un importe concreto.
-// Uso: node e2e/booking-data.ts <read|series-visits|forget-address|block|unblock> <slug|céntimos>
+// Uso: node e2e/booking-data.ts <read|visits|set-start|pay|forget-address|block|unblock>
+//      <slug|visita|visita@momento|céntimos>
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 
@@ -38,12 +39,31 @@ try {
       }),
     ]);
     console.log(JSON.stringify({ customers, series, appointments, payments }));
-  } else if (command === "series-visits") {
+  } else if (command === "visits") {
     const visits = await prisma.appointment.findMany({
-      where: { business: { slug: value }, seriesId: { not: null } },
-      select: { id: true },
+      where: { business: { slug: value } },
+      select: {
+        id: true,
+        startsAt: true,
+        durationMinutes: true,
+        status: true,
+        cancelledAt: true,
+        seriesId: true,
+        assignee: { select: { name: true } },
+        customer: { select: { name: true } },
+        payment: { select: { amountCents: true, status: true } },
+      },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     });
-    console.log(JSON.stringify(visits.map(({ id }) => id)));
+    console.log(JSON.stringify(visits));
+  } else if (command === "set-start") {
+    const [id, startsAt] = value.split("@");
+    await prisma.appointment.update({ where: { id }, data: { startsAt } });
+  } else if (command === "pay") {
+    await prisma.payment.update({
+      where: { appointmentId: value },
+      data: { status: "PAID" },
+    });
   } else if (command === "forget-address") {
     await prisma.bookingRequest.updateMany({
       where: { business: { slug: value } },

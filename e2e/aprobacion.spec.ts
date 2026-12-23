@@ -17,6 +17,7 @@ import {
   approveAndFail,
   capture,
   change,
+  changeForm,
   dot,
   fillApproval,
   fillRequest,
@@ -26,6 +27,7 @@ import {
   publishBusiness,
   readBookings,
   received,
+  saveChange,
   send,
   sendRequest,
   useTeam,
@@ -224,8 +226,10 @@ test("en modo equipo, el conflicto es por persona y se comprueba al asignar", as
     .getByRole("list", { name: "Visitas sin asignar" })
     .getByRole("link", { name: "Cliente Tres" })
     .click();
+  await page.getByRole("link", { name: "Cambiar o cancelar" }).click();
+  await expect(changeForm(page)).toBeVisible();
   await who.selectOption({ label: "Berta" });
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await saveChange(page).click();
   await expect(alert(page)).toContainText("visita de Cliente Uno");
 
   // Al quitar a Berta, sus próximas visitas quedan sin asignar.
@@ -239,8 +243,9 @@ test("en modo equipo, el conflicto es por persona y se comprueba al asignar", as
 
   // Otro negocio no puede recibir la visita: solo su propia gente.
   await unassigned.getByRole("link", { name: "Cliente Uno" }).click();
-  await expect(who.getByRole("option")).toHaveText(["Sin asignar", "Titular"]);
   await expect(approved(page)).toBeVisible();
+  await page.getByRole("link", { name: "Cambiar o cancelar" }).click();
+  await expect(who.getByRole("option")).toHaveText(["Sin asignar", "Titular"]);
   const { appointments } = await readBookings(slug);
   expect(
     appointments.map(({ assignee }) => assignee?.name ?? null).sort(),
@@ -392,11 +397,10 @@ test("solo el propietario aprueba, rechaza y asigna, y solo a su gente", async (
   await replay(page, approveIt);
   expect((await readBookings(slug)).appointments).toHaveLength(1);
   await page.reload();
+  await page.getByRole("link", { name: "Cambiar o cancelar" }).click();
+  await expect(changeForm(page)).toBeVisible();
   await page.getByLabel("Quién la hace").selectOption({ label: "Titular" });
-  const assignIt = await capture(
-    page,
-    page.getByRole("button", { name: "Guardar" }),
-  );
+  const assignIt = await capture(page, saveChange(page));
   for (const intruder of intruders) await replay(intruder, assignIt);
   expect((await readBookings(slug)).appointments[0].assignee).toBeNull();
   await replay(page, assignIt);

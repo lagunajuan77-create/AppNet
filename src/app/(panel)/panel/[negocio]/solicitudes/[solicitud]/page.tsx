@@ -15,14 +15,13 @@ import {
 import { formatDuration, paymentMethods } from "@/modules/bookings/options";
 import { formatMoney } from "@/modules/finance/money";
 import styles from "../../business.module.css";
+import { ClientMessage } from "../../client-message";
 import team from "../../equipo/team.module.css";
 import inbox from "../inbox.module.css";
 import { RequestData } from "../request-data";
 import { rejectAction } from "./actions";
 import { AddressForm } from "./address-form";
 import { ApprovalForm } from "./approval-form";
-import { AssignForm } from "./assign-form";
-import { ClientMessage } from "./client-message";
 
 export const metadata: Metadata = { title: "Solicitud · AppNet" };
 
@@ -30,6 +29,12 @@ const states = {
   PENDING: "Pendiente",
   ACCEPTED: "Aprobada",
   REJECTED: "Rechazada",
+};
+
+const paymentLabels = {
+  PENDING: "Pago pendiente",
+  PAID: "Pago cobrado",
+  CANCELLED: "Pago cancelado",
 };
 
 export default async function RequestPage({
@@ -44,11 +49,14 @@ export default async function RequestPage({
     business.workMode === "TEAM"
       ? Object.fromEntries(members.map(({ id, name }) => [id, name]))
       : null;
-  const appointment = appointments.at(0);
+  const active = appointments.filter(({ status }) => status === "ACTIVE");
+  const cancelled = appointments.length - active.length;
+  const appointment = active.at(0) ?? appointments.at(0);
+  const visitLink = (id: string) => `/panel/${slug}/agenda/${id}`;
   const payment = appointment?.payment;
   const { frequency, series } = request;
   const address = formatAddress(request);
-  const unassigned = appointments.filter(({ assignee }) => !assignee).length;
+  const unassigned = active.filter(({ assignee }) => !assignee).length;
   const contact = {
     phoneKey,
     email: request.email,
@@ -106,6 +114,7 @@ export default async function RequestPage({
               isMissing={!address}
               message={
                 address &&
+                active.length > 0 &&
                 appointment && (
                   <ClientMessage
                     {...contact}
@@ -156,7 +165,9 @@ export default async function RequestPage({
               <h2>
                 {series
                   ? `Visitas aprobadas: ${appointments.length}`
-                  : "Visita aprobada"}
+                  : cancelled
+                    ? "Visita cancelada"
+                    : "Visita aprobada"}
               </h2>
               <dl className={inbox.data}>
                 {series ? (
@@ -179,14 +190,14 @@ export default async function RequestPage({
                   <dd>{formatMoney(payment.amountCents, payment.currency)}</dd>
                 </div>
                 <div>
-                  <dt>Pago pendiente</dt>
+                  <dt>{paymentLabels[payment.status]}</dt>
                   <dd>{paymentMethods[payment.method]}</dd>
                 </div>
                 <div>
                   <dt>Cliente</dt>
                   <dd>{appointment.customer.name}</dd>
                 </div>
-                {!people && !series && (
+                {!series && (
                   <div>
                     <dt>Quién la hace</dt>
                     <dd>{appointment.assignee?.name ?? "Sin asignar"}</dd>
@@ -195,6 +206,9 @@ export default async function RequestPage({
               </dl>
               {series && (
                 <>
+                  {cancelled > 0 && (
+                    <p className={inbox.help}>Canceladas: {cancelled}</p>
+                  )}
                   {unassigned > 0 && (
                     <p className={inbox.help}>
                       Visitas sin asignar: {unassigned}
@@ -205,42 +219,51 @@ export default async function RequestPage({
                     aria-label="Visitas de la serie"
                     tabIndex={0}
                   >
-                    {appointments.map(({ id, startsAt, assignee }) => (
+                    {appointments.map(({ id, startsAt, assignee, status }) => (
                       <li key={id}>
-                        {formatVisit(startsAt, timeZone)} ·{" "}
-                        {assignee?.name ?? "Sin asignar"}
+                        <Link href={visitLink(id)} prefetch={false}>
+                          {formatVisit(startsAt, timeZone)}
+                        </Link>{" "}
+                        ·{" "}
+                        {status === "CANCELLED"
+                          ? "Cancelada"
+                          : (assignee?.name ?? "Sin asignar")}
                       </li>
                     ))}
                   </ol>
                 </>
               )}
-              {people && !series && (
-                <AssignForm
-                  slug={slug}
-                  id={appointment.id}
-                  assignee={appointment.assigneeId ?? ""}
-                  people={people}
-                />
+              {series ? (
+                <p className={inbox.help}>
+                  Abre una visita para moverla, cambiar quién la hace o
+                  cancelarla.
+                </p>
+              ) : (
+                <Link href={visitLink(appointment.id)} prefetch={false}>
+                  {cancelled ? "Ver la visita" : "Cambiar o cancelar la visita"}
+                </Link>
               )}
             </section>
-            <section className={styles.card}>
-              <h2>Avisa a tu cliente</h2>
-              <ClientMessage
-                {...contact}
-                text={acceptanceText({
-                  ...common,
-                  ...payment,
-                  address,
-                  visit: formatVisit(appointment.startsAt, timeZone),
-                  durationMinutes: appointment.durationMinutes,
-                  series: series && {
-                    rule: series,
-                    count: appointments.length,
-                    last: formatVisit(appointments.at(-1)!.startsAt, timeZone),
-                  },
-                })}
-              />
-            </section>
+            {active.length > 0 && (
+              <section className={styles.card}>
+                <h2>Avisa a tu cliente</h2>
+                <ClientMessage
+                  {...contact}
+                  text={acceptanceText({
+                    ...common,
+                    ...payment,
+                    address,
+                    visit: formatVisit(appointment.startsAt, timeZone),
+                    durationMinutes: appointment.durationMinutes,
+                    series: series && {
+                      rule: series,
+                      count: active.length,
+                      last: formatVisit(active.at(-1)!.startsAt, timeZone),
+                    },
+                  })}
+                />
+              </section>
+            )}
           </>
         )}
 

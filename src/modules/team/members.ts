@@ -49,6 +49,7 @@ export async function removeMember(slug: string, id: string) {
       where: {
         businessId,
         assigneeId: membership.userId,
+        status: "ACTIVE",
         startsAt: { gt: new Date() },
       },
       data: { assigneeId: null },

@@ -41,6 +41,12 @@ export const paymentMethods = {
 
 export type PaymentMethod = keyof typeof paymentMethods;
 
+export const paymentStates = {
+  PENDING: "Pendiente",
+  PAID: "Cobrado",
+  CANCELLED: "Cancelado",
+};
+
 export function formatDuration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

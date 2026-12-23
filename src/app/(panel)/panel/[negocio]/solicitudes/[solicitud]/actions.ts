@@ -1,12 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  approveRequest,
-  assignAppointment,
-  rejectRequest,
-  type ApprovalResult,
-} from "@/modules/bookings/approvals";
+import { approveRequest, rejectRequest } from "@/modules/bookings/approvals";
 import {
   findAddressError,
   postalCodeError,
@@ -15,10 +10,10 @@ import {
 } from "@/modules/bookings/address";
 import { isDate, isTime } from "@/modules/bookings/local-date";
 import {
-  formatDay,
-  formatTime,
-  formatVisit,
-} from "@/modules/bookings/messages";
+  describeConflicts,
+  describeResult,
+  RELOAD,
+} from "@/modules/bookings/errors";
 import {
   durations,
   frequencies,
@@ -50,13 +45,6 @@ export type ApprovalState = {
   conflicts?: string[];
 };
 
-export type AssignState = {
-  attempt: number;
-  assignee: string;
-  error?: string;
-  saved?: boolean;
-};
-
 export type AddressState = {
   attempt: number;
   values: Address;
@@ -67,53 +55,10 @@ export type AddressState = {
 };
 
 const ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const RELOAD = "Recarga la página e inténtalo de nuevo.";
 
 function readText(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
-}
-
-function describe(result: ApprovalResult) {
-  switch (result.type) {
-    case "done":
-      return undefined;
-    case "already-resolved":
-      return "Esta solicitud ya está resuelta.";
-    case "missing-address":
-      return "Falta la dirección de la limpieza. Añádela antes de aprobar.";
-    case "invalid-date":
-      return "Elige una fecha y una hora futuras, como mucho a un año.";
-    case "invalid-person":
-      return "Esa persona ya no está en tu equipo. Elige otra.";
-    case "invalid-days":
-      return "Elige qué días se repite.";
-    case "invalid-end":
-      return "La fecha final debe estar entre la primera visita y 12 meses después.";
-    case "dates-changed":
-      return "Las fechas han cambiado. Revisa la lista y vuelve a pulsar Aprobar.";
-    case "missing-hour": {
-      const day = formatDay(new Date(`${result.date}T00:00:00Z`));
-      return `Esa hora no existe el ${day}, porque cambia el reloj. Elige otra hora.`;
-    }
-    case "person-required":
-      return "Elige quién hará las visitas para poder comprobar todas las fechas.";
-    case "conflict": {
-      const conflicts = describeConflicts(result);
-      return conflicts.length === 1
-        ? `Se solapa con la visita de ${conflicts[0]}. Cambia los datos y vuelve a intentarlo.`
-        : `No se ha creado ninguna visita: ${conflicts.length} se solapan con otras. Cambia los datos y vuelve a intentarlo.`;
-    }
-  }
-}
-
-function describeConflicts(result: ApprovalResult) {
-  if (result.type !== "conflict") return [];
-  const { conflicts, timeZone } = result;
-  return conflicts.map(({ customerName, startsAt, endsAt }) => {
-    const start = formatVisit(startsAt, timeZone);
-    return `${customerName}: ${start} hasta las ${formatTime(endsAt, timeZone)}`;
-  });
 }
 
 export async function approveAction(
@@ -164,7 +109,7 @@ export async function approveAction(
   return {
     attempt,
     values,
-    error: describe(result),
+    error: describeResult(result),
     conflicts: conflicts.length > 1 ? conflicts : undefined,
   };
 }
@@ -201,29 +146,4 @@ export async function rejectAction(slug: string, id: string) {
   await requireUser();
   if (ID_PATTERN.test(id)) await rejectRequest(slug, id);
   revalidatePath("/panel", "layout");
-}
-
-export async function assignAction(
-  previous: AssignState,
-  formData: FormData,
-): Promise<AssignState> {
-  await requireUser();
-  const id = readText(formData, "id");
-  const assignee = readText(formData, "assignee");
-  const attempt = previous.attempt + 1;
-  if (!ID_PATTERN.test(id) || (assignee && !ID_PATTERN.test(assignee))) {
-    return { attempt, assignee, error: RELOAD };
-  }
-  const result = await assignAppointment(
-    readText(formData, "slug"),
-    id,
-    assignee || null,
-  );
-  revalidatePath("/panel", "layout");
-  return {
-    attempt,
-    assignee,
-    error: describe(result),
-    saved: result.type === "done",
-  };
 }

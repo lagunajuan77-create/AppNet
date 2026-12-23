@@ -189,24 +189,29 @@ Se divide en tres partes, que se terminan y revisan por separado.
 
 ### Etapa 3B — Cambiar la agenda
 
-- El propietario puede mover una visita a otra fecha u hora, cambiar la persona asignada o cancelarla. También puede asignar las visitas de series que se quedaron sin persona. Cada acción afecta solo a esa visita: «esta y las siguientes» queda para otra etapa.
-- Antes de guardar, el servidor comprueba los conflictos con las demás visitas activas. Si hay conflicto o la persona ya no está en el equipo, no se guarda nada.
-- Cancelar conserva la visita, la marca como cancelada y libera su horario. Las canceladas no se ven por defecto; el propietario puede incluirlas con una opción.
-- Al cancelar, el pago pendiente pasa a `CANCELLED`. Si ya estaba cobrado, sigue como cobrado: no se devuelve dinero ni se borra el registro.
-- Al mover o cancelar, preparar un mensaje para el cliente que el propietario copia o envía por WhatsApp o correo. Si la visita es de una serie, debe dejar claro que el cambio afecta solo a esa visita. La app no envía nada ni guarda un historial.
+- El propietario puede mover una visita, cambiar quién la hace o cancelarla. Un solo formulario, con fecha, hora y persona, guarda todo o nada. También sirve para las visitas de series que se quedaron sin persona. Cada acción afecta solo a esa visita: «esta y las siguientes» queda para otra etapa.
+- Antes de guardar, el servidor comprueba los conflictos con las demás visitas activas: por persona en modo equipo y contra la agenda del propietario en modo individual. Si hay conflicto o la persona ya no está en el equipo, no se guarda nada. Dos visitas activas de una misma serie no pueden empezar a la vez, aunque las hagan personas distintas; la hora de una cancelada sí se puede volver a usar.
+- La nueva hora debe estar en el futuro y como máximo a un año, según la zona horaria del negocio, igual que al aprobar. Una visita que ya ha empezado no se puede mover ni reasignar, pero sí cancelar si no se hizo.
+- Mover o reasignar no cambia la duración, el precio ni el pago. Una visita movida sigue siendo de su serie y no cambia la regla de repetición ni las demás visitas.
+- Cancelar pide confirmación y no se puede deshacer: para recuperar la cita hace falta una nueva solicitud y aprobación. La visita se conserva como `CANCELLED`, con su fecha de cancelación, y libera su horario.
+- Las canceladas no se ven por defecto. El propietario puede incluirlas en su agenda; los miembros no pueden verlas ni abrirlas.
+- Al cancelar, y en la misma operación, el pago pendiente pasa a `CANCELLED`. Si ya estaba cobrado, sigue como cobrado: no se devuelve dinero ni se borra el registro.
+- Al cambiar la fecha o la hora, y al cancelar, la app prepara un mensaje que el propietario copia o envía por WhatsApp o correo. Si la visita es de una serie, aclara que solo afecta a esa visita. Cambiar solo la persona no prepara mensaje. La app no envía nada ni guarda un historial.
 
 **Lista para avanzar cuando:**
 
 - Solo el propietario puede mover, reasignar o cancelar, y lo comprueba el servidor.
-- Se puede mover una visita puntual o de una serie sin cambiar las demás.
-- El servidor impide guardar un horario con conflictos y conserva los datos anteriores si algo falla.
-- El propietario puede asignar o reasignar una visita de una serie, incluso si se quedó sin persona al quitar a alguien del equipo.
-- Cancelar conserva la visita, registra su estado y libera el horario.
-- Al cancelar, el pago pendiente queda cancelado y el cobrado permanece cobrado.
-- Los mensajes reflejan el cambio de una sola visita y nunca se envían solos.
-- Las acciones funcionan sin JavaScript y se han probado en pantalla pequeña.
-
-Antes de validar la 3B hay que comprobar a mano la aprobación de una solicitud puntual y de otra recurrente.
+- Un conflicto, o una persona que ya no está en el equipo, impide guardar cualquier parte del cambio.
+- Las visitas pasadas no se pueden mover ni reasignar, pero sí cancelar.
+- Cancelar conserva la visita, libera el horario, pide confirmación y no ofrece deshacer.
+- Las canceladas se ocultan por defecto; el propietario puede incluirlas y los miembros no pueden verlas ni abrirlas.
+- Se guardan el estado y la fecha de cancelación. Los pagos pendientes pasan a cancelados y los cobrados siguen cobrados.
+- Mover o reasignar no cambia la duración ni el precio.
+- Reasignar sin cambiar la fecha ni la hora no prepara mensaje. Los demás mensajes los envía el propietario y no se guardan.
+- Una visita movida sigue identificada como parte de su serie y no altera las demás visitas ni la regla de repetición.
+- Las acciones funcionan sin JavaScript y en pantalla pequeña.
+- Las pruebas cubren permisos, conflictos en modo individual y de equipo, fechas pasadas y futuras, cancelación, pagos, acceso de miembros, visitas sin asignar, y visitas puntuales y de series.
+- Antes de validar la etapa, se ha vuelto a comprobar a mano la aprobación de una solicitud puntual y de otra recurrente.
 
 ## Etapa 4 — Clientes y WhatsApp
 

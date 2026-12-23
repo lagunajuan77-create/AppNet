@@ -103,6 +103,18 @@
   font-weight: 700;
 }
 
+/* El texto también dice «Cancelada». */
+.visit[data-cancelled="true"],
+.chip[data-cancelled="true"] {
+  border-left-color: #8a9a90;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.visit[data-cancelled="true"] > :not(:first-child) {
+  text-decoration: line-through;
+}
+
 .weekdays,
 .month {
   display: grid;
@@ -199,6 +211,12 @@
   .count[data-unassigned="true"] {
     background: #b45309;
     color: #fff;
+  }
+
+  .count[data-cancelled="true"] {
+    background: #5d6b63;
+    color: #fff;
+    text-decoration: line-through;
   }
 
   .chip,

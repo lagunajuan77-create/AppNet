@@ -59,7 +59,7 @@ export function AddressForm({
           <SubmitButton pending={pending}>Guardar dirección</SubmitButton>
         </form>
       </details>
-      {state.notify && (
+      {state.notify && message && (
         <div className={inbox.review}>
           <h3>Avisa del cambio a tu cliente</h3>
           {message}

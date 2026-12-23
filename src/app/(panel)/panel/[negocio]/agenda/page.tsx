@@ -37,26 +37,43 @@ function periodTitle(view: View, days: Agenda["days"]) {
   }).formatRange(first, asDate(days.at(-1)!.date));
 }
 
-const countText = (count: number) =>
-  count === 1 ? "1 visita" : `${count} visitas`;
+const isCancelled = ({ status }: Visit) => status === "CANCELLED";
 
-const hasUnassigned = (visits: Visit[]) =>
-  visits.some(({ assigneeId }) => !assigneeId);
+/** «3 visitas», «1 visita y 2 canceladas» o «1 cancelada». */
+function countText(visits: Visit[]) {
+  const cancelled = visits.filter(isCancelled).length;
+  const active = visits.length - cancelled;
+  return [
+    (active > 0 || !cancelled) &&
+      (active === 1 ? "1 visita" : `${active} visitas`),
+    cancelled > 0 &&
+      (cancelled === 1 ? "1 cancelada" : `${cancelled} canceladas`),
+  ]
+    .filter(Boolean)
+    .join(" y ");
+}
+
+const isUnassigned = (visit: Visit) => !visit.assigneeId && !isCancelled(visit);
+
+const hasUnassigned = (visits: Visit[]) => visits.some(isUnassigned);
 
 export default async function AgendaPage({
   params,
   searchParams,
 }: PageProps<"/panel/[negocio]/agenda">) {
   const slug = (await params).negocio;
-  const { vista, fecha } = await searchParams;
+  const { vista, fecha, canceladas } = await searchParams;
   const view =
     typeof vista === "string" && isOption(views, vista) ? vista : "semana";
-  const agenda = await getAgenda(slug, view, fecha);
+  const agenda = await getAgenda(slug, view, fecha, canceladas === "1");
   const { days, isOwner, timeZone, today } = agenda;
   const base = `/panel/${slug}/agenda`;
-  const link = (to: View, date: string) => `${base}?vista=${to}&fecha=${date}`;
-  const visitLink = (id: string) => `${base}/${id}?vista=${view}`;
-  const total = days.reduce((sum, { visits }) => sum + visits.length, 0);
+  const withCancelled = isOwner && canceladas === "1";
+  const extra = withCancelled ? "&canceladas=1" : "";
+  const link = (to: View, date: string) =>
+    `${base}?vista=${to}&fecha=${date}${extra}`;
+  const visitLink = (id: string) => `${base}/${id}?vista=${view}${extra}`;
+  const all = days.flatMap(({ visits }) => visits);
 
   return (
     <main className={business.main}>
@@ -78,7 +95,7 @@ export default async function AgendaPage({
           <Link href={link(view, agenda.previous)} prefetch={false}>
             Anterior
           </Link>
-          <Link href={`${base}?vista=${view}`} prefetch={false}>
+          <Link href={`${base}?vista=${view}${extra}`} prefetch={false}>
             Hoy
           </Link>
           <Link href={link(view, agenda.next)} prefetch={false}>
@@ -89,8 +106,18 @@ export default async function AgendaPage({
       <div>
         <h2 className={styles.period}>{periodTitle(view, days)}</h2>
         <p className={styles.muted}>
-          {total ? countText(total) : "No hay visitas en estas fechas."}
+          {all.length ? countText(all) : "No hay visitas en estas fechas."}
         </p>
+        {isOwner && (
+          <Link
+            href={`${base}?vista=${view}&fecha=${agenda.date}${withCancelled ? "" : "&canceladas=1"}`}
+            prefetch={false}
+          >
+            {withCancelled
+              ? "Ocultar las canceladas"
+              : "Incluir las canceladas"}
+          </Link>
+        )}
       </div>
 
       {view === "semana" ? (
@@ -111,8 +138,10 @@ export default async function AgendaPage({
                   href={visitLink(visit.id)}
                   prefetch={false}
                   className={styles.visit}
-                  data-unassigned={!visit.assigneeId}
+                  data-unassigned={isUnassigned(visit)}
+                  data-cancelled={isCancelled(visit)}
                 >
+                  {isCancelled(visit) && <strong>Cancelada</strong>}
                   <span>
                     {formatTimeRange(
                       visit.startsAt,
@@ -155,15 +184,17 @@ export default async function AgendaPage({
                   href={`${link("semana", date)}#dia-${date}`}
                   prefetch={false}
                   className={styles.day}
-                  aria-label={`${formatDay(asDate(date))}: ${countText(visits.length)}${hasUnassigned(visits) ? ", con visitas sin asignar" : ""}`}
+                  aria-label={`${formatDay(asDate(date))}: ${countText(visits)}${hasUnassigned(visits) ? ", con visitas sin asignar" : ""}`}
                 >
                   {Number(date.slice(8))}
                   {visits.length > 0 && (
                     <span
                       className={styles.count}
                       data-unassigned={hasUnassigned(visits)}
+                      data-cancelled={visits.every(isCancelled)}
                     >
-                      {visits.length}
+                      {visits.filter((visit) => !isCancelled(visit)).length ||
+                        visits.length}
                       {hasUnassigned(visits) && "!"}
                     </span>
                   )}
@@ -174,11 +205,13 @@ export default async function AgendaPage({
                     href={visitLink(visit.id)}
                     prefetch={false}
                     className={styles.chip}
-                    data-unassigned={!visit.assigneeId}
+                    data-unassigned={isUnassigned(visit)}
+                    data-cancelled={isCancelled(visit)}
                   >
                     {formatExactTime(visit.startsAt, timeZone)}{" "}
                     {visit.customer.name}
-                    {!visit.assigneeId && " · Sin asignar"}
+                    {isCancelled(visit) && " · Cancelada"}
+                    {isUnassigned(visit) && " · Sin asignar"}
                     {visit.seriesId && " · Serie"}
                   </Link>
                 ))}

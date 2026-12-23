@@ -80,11 +80,16 @@ export async function getRequest(slug: string, id: string) {
             id: true,
             startsAt: true,
             durationMinutes: true,
-            assigneeId: true,
+            status: true,
             assignee: { select: { name: true } },
             customer: { select: { name: true } },
             payment: {
-              select: { amountCents: true, currency: true, method: true },
+              select: {
+                amountCents: true,
+                currency: true,
+                method: true,
+                status: true,
+              },
             },
           },
           orderBy: { startsAt: "asc" },
@@ -265,51 +270,6 @@ export async function rejectRequest(slug: string, id: string) {
   });
 }
 
-/** Cambia quién hace una visita puntual aprobada. Solo en modo equipo. */
-export async function assignAppointment(
-  slug: string,
-  id: string,
-  assigneeId: string | null,
-): Promise<ApprovalResult> {
-  const { id: businessId } = await requireOwnedBusiness(slug);
-  return getPrisma().$transaction(async (tx) => {
-    await lockBusiness(tx, businessId);
-    const appointment = await tx.appointment.findFirst({
-      // Las visitas de una serie se cambiarán desde la agenda (etapa 3).
-      where: { id, businessId, seriesId: null },
-      select: {
-        startsAt: true,
-        durationMinutes: true,
-        business: { select: { workMode: true, timeZone: true } },
-      },
-    });
-    if (!appointment) notFound();
-    const { business, startsAt, durationMinutes } = appointment;
-    if (
-      business.workMode !== "TEAM" ||
-      (assigneeId &&
-        !(await tx.membership.count({
-          where: { businessId, userId: assigneeId },
-        })))
-    ) {
-      return { type: "invalid-person" };
-    }
-    const conflicts = await findConflicts(tx, {
-      starts: [startsAt],
-      durationMinutes,
-      businessId,
-      assigneeId,
-      workMode: business.workMode,
-      exceptId: id,
-    });
-    if (conflicts.length) {
-      return { type: "conflict", conflicts, timeZone: business.timeZone };
-    }
-    await tx.appointment.update({ where: { id }, data: { assigneeId } });
-    return { type: "done" };
-  });
-}
-
 const RESOLVED_SIZE = 20;
 
 /** Solicitudes con próximas visitas sin asignar, y últimas solicitudes resueltas. */
@@ -320,6 +280,7 @@ export async function listResolved(slug: string) {
     prisma.appointment.findMany({
       where: {
         businessId,
+        status: "ACTIVE",
         assigneeId: null,
         requestId: { not: null },
         startsAt: { gt: new Date() },

@@ -219,6 +219,7 @@ enum PaymentMethod {
 enum PaymentStatus {
   PENDING
   PAID
+  CANCELLED
 }
 
 /// Se crea o se vincula al aprobar una solicitud, nunca al enviarla.
@@ -257,7 +258,12 @@ model AppointmentSeries {
   @@index([businessId])
 }
 
-/// Una visita aprobada.
+enum AppointmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+/// Una visita aprobada. Cancelarla la conserva y libera su horario.
 model Appointment {
   id              String             @id @default(uuid()) @db.Uuid
   businessId      String             @db.Uuid
@@ -270,6 +276,8 @@ model Appointment {
   cleaningType    CleaningType
   startsAt        DateTime           @db.Timestamptz(3)
   durationMinutes Int
+  status          AppointmentStatus  @default(ACTIVE)
+  cancelledAt     DateTime?          @db.Timestamptz(3)
   createdAt       DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @db.Timestamptz(3)
   business        Business           @relation(fields: [businessId], references: [id], onDelete: Restrict)
@@ -279,7 +287,7 @@ model Appointment {
   assignee        User?              @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
   payment         Payment?
 
-  @@unique([seriesId, startsAt])
+  @@index([seriesId, startsAt])
   @@index([businessId, startsAt])
   @@index([requestId])
 }

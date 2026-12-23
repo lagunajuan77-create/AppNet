@@ -31,7 +31,6 @@ import {
   openRequest,
   publishBusiness,
   readBookings,
-  readSeriesVisits,
   received,
   send,
   sendRequest,
@@ -442,51 +441,6 @@ test("en modo equipo, la serie exige una persona y choca solo con las suyas", as
   await expect(unassigned.getByRole("listitem")).toHaveCount(1);
   await unassigned.getByRole("link", { name: "Serie Uno" }).click();
   await expect(page.getByText("Visitas sin asignar: 4")).toBeVisible();
-});
-
-test("el servidor no reasigna una visita suelta de una serie", async ({
-  page,
-  browser,
-}) => {
-  const slug = await publishBusiness(page, "Limpiezas Fijas");
-  await useTeam(page, slug);
-  await sendSeries(browser, slug, "Serie Fija", { phone: "600000601" });
-  await sendRequest(browser, slug, "Suelta", "600000602");
-  const who = page.getByLabel("Quién la hace");
-  await openRequest(page, slug, "Serie Fija");
-  await fillApproval(page);
-  await who.selectOption({ label: "Titular" });
-  await approve(page).click();
-  await expect(approvedSeries(page, 4)).toBeVisible();
-  await expect(page.getByRole("form", { name: "Asignar" })).toHaveCount(0);
-
-  await openRequest(page, slug, "Suelta");
-  await approval(page).getByLabel("Hora").fill("16:00");
-  await fillApproval(page);
-  await who.selectOption({ label: "Titular" });
-  await approve(page).click();
-  const form = page.getByRole("form", { name: "Asignar" });
-  await expect(form).toBeVisible();
-  const id = await form.locator('input[name="id"]').inputValue();
-  await who.selectOption({ label: "Sin asignar" });
-  const action = await capture(
-    page,
-    page.getByRole("button", { name: "Guardar" }),
-  );
-  const assigned = async (name: string) =>
-    (await readBookings(slug)).appointments
-      .filter(({ customer }) => customer.name === name)
-      .map(({ assignee }) => assignee?.name ?? null);
-
-  // La misma petición, pero con el identificador de una visita de la serie.
-  const visits = await readSeriesVisits(slug);
-  expect(visits).toHaveLength(4);
-  for (const visit of visits) await replay(page, change(action, id, visit));
-  expect(await assigned("Serie Fija")).toEqual(Array(4).fill("Titular"));
-
-  // Control: sin cambiarla, sí vale para la visita puntual.
-  await replay(page, action);
-  expect(await assigned("Suelta")).toEqual([null]);
 });
 
 test("dos aprobaciones a la vez o un fallo a mitad no dejan series a medias", async ({

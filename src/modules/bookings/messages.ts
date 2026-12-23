@@ -151,6 +151,50 @@ export function addressText({
   ].join("\n");
 }
 
+type VisitMessage = Common & {
+  startsAt: Date;
+  timeZone: string;
+  isSeries: boolean;
+};
+
+/** En una serie, para que nadie piense que cambian todas. */
+const onlyThisVisit = (isSeries: boolean) =>
+  isSeries ? ["Solo cambia esta visita; las demás siguen igual."] : [];
+
+export function movedText({
+  clientName,
+  businessName,
+  cleaningType,
+  from,
+  startsAt,
+  timeZone,
+  isSeries,
+}: VisitMessage & { from: Date }) {
+  return [
+    `Hola, ${clientName}. Hemos cambiado una visita de tu ${service(cleaningType)} con ${businessName}:`,
+    `Antes: ${formatVisit(from, timeZone)}`,
+    `Ahora: ${formatVisit(startsAt, timeZone)}`,
+    ...onlyThisVisit(isSeries),
+    "Si no te viene bien, avísanos.",
+  ].join("\n");
+}
+
+export function cancellationText({
+  clientName,
+  businessName,
+  cleaningType,
+  startsAt,
+  timeZone,
+  isSeries,
+}: VisitMessage) {
+  return [
+    `Hola, ${clientName}. Hemos cancelado una visita de tu ${service(cleaningType)} con ${businessName}:`,
+    `Fecha: ${formatVisit(startsAt, timeZone)}`,
+    ...onlyThisVisit(isSeries),
+    "Si tienes cualquier duda, escríbenos.",
+  ].join("\n");
+}
+
 export function rejectionText({
   clientName,
   businessName,

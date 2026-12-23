@@ -16,7 +16,7 @@ export async function lockBusiness(
 }
 
 /**
- * Busca, para cada momento, una visita que se solape. En modo individual
+ * Busca, para cada momento, una visita activa que se solape. En modo individual
  * cuentan todas las del negocio; en modo equipo, solo las de esa persona.
  * Requiere `lockBusiness`.
  */
@@ -40,6 +40,7 @@ export async function findConflicts(
   const near = await tx.appointment.findMany({
     where: {
       businessId,
+      status: "ACTIVE",
       ...(workMode === "TEAM" && { assigneeId }),
       ...(exceptId && { id: { not: exceptId } }),
       // Ninguna visita dura un día entero: las anteriores ya han terminado.
