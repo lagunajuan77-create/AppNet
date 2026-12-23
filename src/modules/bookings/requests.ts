@@ -17,6 +17,7 @@ export type NewRequest = {
   submissionId: string;
   name: string;
   phone: string;
+  email: string | null;
   cleaningType: CleaningType;
   area: string;
   date: string;
@@ -113,6 +114,7 @@ export async function listPendingRequests(slug: string) {
         id: true,
         name: true,
         phone: true,
+        email: true,
         cleaningType: true,
         area: true,
         preferredDate: true,

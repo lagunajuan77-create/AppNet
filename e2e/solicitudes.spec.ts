@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import {
   captureAction,
-  createBusiness,
   newAddress,
   newPerson,
   newVisitor,
@@ -11,52 +10,20 @@ import {
   signUpAndEnter,
   test,
 } from "./helpers";
-
-type Action = Awaited<ReturnType<typeof captureAction>>;
-
-const inDays = (days: number) =>
-  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+import {
+  change,
+  dot,
+  fillRequest,
+  inDays,
+  publishBusiness,
+  received,
+  send,
+} from "./booking-helpers";
 
 const form = (page: Page) =>
   page.getByRole("form", { name: "Solicitar una limpieza" });
-const send = (page: Page) =>
-  page.getByRole("button", { name: "Enviar solicitud" });
 const inbox = (page: Page) =>
   page.getByRole("list", { name: "Solicitudes pendientes" });
-const dot = (page: Page) => page.getByRole("img", { name: /^Pendientes:/ });
-const received = (page: Page) =>
-  page.getByRole("heading", { name: "Solicitud recibida" });
-
-/** Crea un negocio con la página publicada y devuelve su dirección. */
-async function publishBusiness(page: Page, business: string) {
-  await signUpAndEnter(page, newPerson("Titular"));
-  await createBusiness(page, business);
-  const slug = new URL(page.url()).pathname.split("/").at(-1)!;
-  await page.goto(`/panel/${slug}/ajustes`);
-  await page.getByRole("button", { name: "Publicar la página" }).click();
-  await expect(
-    page.getByRole("button", { name: "Retirar la publicación" }),
-  ).toBeVisible();
-  return slug;
-}
-
-async function fillRequest(page: Page, slug: string, name: string) {
-  await page.goto(`/reservar/${slug}`);
-  await page.getByLabel("Tu nombre").fill(name);
-  await page.getByLabel("Teléfono").fill("+34 600 111 222");
-  await page.getByLabel("Tipo de limpieza").selectOption("DEEP");
-  await page.getByLabel("Zona o código postal").fill("28013");
-  await page.getByLabel("Fecha preferida").fill(inDays(7));
-  await page.getByLabel("Hora preferida").fill("09:30");
-}
-
-/** Cambia un dato de una petición copiada por otro de la misma longitud. */
-function change(action: Action, from: string, to: string): Action {
-  const text = action.data.toString("utf8");
-  expect(text).toContain(from);
-  return { ...action, data: Buffer.from(text.replaceAll(from, to)) };
-}
-
 const submissionId = (page: Page) =>
   page.locator('input[name="submissionId"]').inputValue();
 
@@ -194,6 +161,11 @@ test("el servidor rechaza datos no válidos sin perder lo escrito", async ({
   await expect(client.getByLabel("Detalles")).toHaveValue("Mi nota");
 
   await client.getByLabel("Teléfono").fill("600111222");
+  await client.getByLabel("Correo").fill("no-es-un-correo");
+  await submit();
+  await expect(alert).toContainText("correo válido");
+  await expect(client.getByLabel("Correo")).toHaveValue("no-es-un-correo");
+  await client.getByLabel("Correo").fill("");
   await client.getByLabel("Tu nombre").fill("   ");
   await submit();
   await expect(alert).toContainText("Escribe tu nombre");

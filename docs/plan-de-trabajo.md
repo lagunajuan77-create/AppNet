@@ -69,7 +69,7 @@ Se divide en tres partes, que se terminan y revisan por separado.
 ### Etapa 2A — Solicitudes puntuales
 
 - Activar el formulario en la página pública de los negocios publicados. Sustituye al aviso de que las solicitudes online aún no están disponibles.
-- Pedir solo los datos mínimos: nombre, teléfono, tipo de limpieza, zona o código postal, fecha y hora preferidas y, si el cliente quiere, detalles. No se pide crear una cuenta.
+- Pedir solo los datos mínimos: nombre, teléfono, tipo de limpieza, zona o código postal, fecha y hora preferidas y, si el cliente quiere, correo y detalles. No se pide crear una cuenta.
 - Tipos de limpieza iniciales, iguales para todos los negocios: hogar, oficina y limpieza profunda.
 - Mostrar una confirmación con chulito que diga que la solicitud se ha recibido y está **pendiente**, claramente separada de una cita aprobada.
 - Mostrar al propietario una bandeja con sus solicitudes y un punto rojo mientras tenga alguna pendiente. En la 2A el punto sigue encendido, porque resolver solicitudes llega en la 2B. Los miembros no ven la bandeja ni los datos de los clientes.
@@ -96,7 +96,7 @@ Se divide en tres partes, que se terminan y revisan por separado.
 - Al aprobar, crear la cita y su `Payment` pendiente en una sola operación: se guardan los dos o ninguno.
 - Crear o vincular la ficha del cliente en esa misma operación, nunca al enviar la solicitud. Rechazar no crea ninguna ficha.
 - Si hay conflicto, no crear nada: la solicitud sigue pendiente, se indica el motivo y se puede cambiar la fecha, la hora, la duración o la persona.
-- Preparar un texto de aceptación o rechazo para que el propietario lo copie y se lo envíe al cliente. El enlace a WhatsApp y el historial de conversaciones son de la etapa 4.
+- Preparar un texto de aceptación o rechazo para que el propietario se lo envíe al cliente: puede copiarlo, o abrir WhatsApp o su programa de correo con el mensaje ya escrito y enviarlo desde allí. El correo solo está disponible si el cliente lo indicó. El enlace a WhatsApp se adelanta de la etapa 4 a petición del propietario; el historial de conversaciones sigue en ella.
 
 **Lista para avanzar cuando:**
 
@@ -146,7 +146,7 @@ Quedan fuera de la etapa 2 cambiar o cancelar visitas de una serie ya creada, qu
 
 - Ficha de cliente con contacto e historial de servicios.
 - Área de mensajes vinculada a cada cliente, con el historial de conversaciones.
-- Primer envío mediante enlace a WhatsApp con texto preparado.
+- Usar también desde la ficha del cliente el enlace a WhatsApp con texto preparado, que ya existe al resolver una solicitud (2B).
 - Después, conexión de WhatsApp Business y recepción de estados cuando estén disponibles las credenciales e integración.
 
 **Lista para avanzar cuando:** desde una solicitud aprobada se puede abrir la conversación correcta y localizar los mensajes del cliente.

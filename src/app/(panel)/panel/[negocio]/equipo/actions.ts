@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/modules/identity/session";
+import { isEmail } from "@/modules/messaging/email";
 import {
   inviteMember,
   revokeInvitation,
@@ -24,7 +25,6 @@ const errors: Record<Exclude<InviteResult, "sent">, string> = {
   "email-failed": "No se ha podido enviar el correo. Inténtalo de nuevo.",
 };
 
-const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function readText(formData: FormData, name: string) {
@@ -39,7 +39,7 @@ export async function inviteAction(
   await requireUser();
   const email = readText(formData, "email").toLowerCase();
   const attempt = previous.attempt + 1;
-  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+  if (!isEmail(email)) {
     return { attempt, email, error: "Escribe un correo válido." };
   }
 

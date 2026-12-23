@@ -19,13 +19,21 @@ export function Field({ label, ...input }: FieldProps) {
 type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
   options: Record<string, string>;
+  /** Primera opción, con valor vacío. */
+  placeholder?: string;
 };
 
-export function SelectField({ label, options, ...select }: SelectFieldProps) {
+export function SelectField({
+  label,
+  options,
+  placeholder,
+  ...select
+}: SelectFieldProps) {
   return (
     <label className={styles.field}>
       {label}
       <select required {...select}>
+        {placeholder && <option value="">{placeholder}</option>}
         {Object.entries(options).map(([value, text]) => (
           <option key={value} value={value}>
             {text}

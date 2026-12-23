@@ -1,0 +1,89 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { expect, type Page } from "@playwright/test";
+import {
+  captureAction,
+  createBusiness,
+  newPerson,
+  signUpAndEnter,
+} from "./helpers";
+
+type Action = Awaited<ReturnType<typeof captureAction>>;
+
+export const inDays = (days: number) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+export const send = (page: Page) =>
+  page.getByRole("button", { name: "Enviar solicitud" });
+export const dot = (page: Page) =>
+  page.getByRole("img", { name: /^Pendientes:/ });
+export const received = (page: Page) =>
+  page.getByRole("heading", { name: "Solicitud recibida" });
+
+/** Crea un negocio con la página publicada y devuelve su dirección. */
+export async function publishBusiness(page: Page, business: string) {
+  await signUpAndEnter(page, newPerson("Titular"));
+  await createBusiness(page, business);
+  const slug = new URL(page.url()).pathname.split("/").at(-1)!;
+  await page.goto(`/panel/${slug}/ajustes`);
+  await page.getByRole("button", { name: "Publicar la página" }).click();
+  await expect(
+    page.getByRole("button", { name: "Retirar la publicación" }),
+  ).toBeVisible();
+  return slug;
+}
+
+export async function fillRequest(page: Page, slug: string, name: string) {
+  await page.goto(`/reservar/${slug}`);
+  await page.getByLabel("Tu nombre").fill(name);
+  await page.getByLabel("Teléfono").fill("+34 600 111 222");
+  await page.getByLabel("Tipo de limpieza").selectOption("DEEP");
+  await page.getByLabel("Zona o código postal").fill("28013");
+  await page.getByLabel("Fecha preferida").fill(inDays(7));
+  await page.getByLabel("Hora preferida").fill("09:30");
+}
+
+/** Cambia un dato de una petición copiada por otro de la misma longitud. */
+export function change(action: Action, from: string, to: string): Action {
+  const text = action.data.toString("utf8");
+  expect(text).toContain(from);
+  return { ...action, data: Buffer.from(text.replaceAll(from, to)) };
+}
+
+type BookingData = {
+  customers: { name: string }[];
+  appointments: {
+    startsAt: string;
+    durationMinutes: number;
+    assignee: { name: string } | null;
+    customer: { name: string };
+  }[];
+  payments: { amountCents: number; method: string; status: string }[];
+};
+
+async function runBookingData(command: string, value: string) {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    "e2e/booking-data.ts",
+    command,
+    value,
+  ]);
+  return stdout;
+}
+
+/** Lee en la base de pruebas las fichas, las visitas y los pagos. */
+export async function readBookings(slug: string): Promise<BookingData> {
+  return JSON.parse(await runBookingData("read", slug));
+}
+
+/** Hace fallar los pagos de ese importe mientras dura `run`. */
+export async function withBrokenPayment(
+  cents: number,
+  run: () => Promise<void>,
+) {
+  await runBookingData("block", String(cents));
+  try {
+    await run();
+  } finally {
+    await runBookingData("unblock", String(cents));
+  }
+}

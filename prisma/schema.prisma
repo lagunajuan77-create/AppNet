@@ -39,19 +39,24 @@ model Business {
   memberships  Membership[]
   invitations  Invitation[]
   requests     BookingRequest[]
+  customers    Customer[]
+  appointments Appointment[]
+  payments     Payment[]
 }
 
 model User {
-  id            String       @id @default(uuid()) @db.Uuid
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  name          String
-  image         String?
-  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
-  memberships   Membership[]
-  sessions      Session[]
-  accounts      Account[]
+  id               String           @id @default(uuid()) @db.Uuid
+  email            String           @unique
+  emailVerified    Boolean          @default(false)
+  name             String
+  image            String?
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  memberships      Membership[]
+  sessions         Session[]
+  accounts         Account[]
+  resolvedRequests BookingRequest[]
+  appointments     Appointment[]
 }
 
 /// Sesiones, contraseñas cifradas y enlaces temporales: los gestiona Better Auth.
@@ -149,6 +154,8 @@ model BookingRequest {
   submissionId  String        @unique @db.Uuid
   name          String
   phone         String
+  /// Opcional: solo si el cliente quiere recibir la respuesta por correo.
+  email         String?
   cleaningType  CleaningType
   area          String
   /// Día y hora que prefiere el cliente, según el reloj del negocio.
@@ -156,7 +163,12 @@ model BookingRequest {
   preferredTime String        @db.Char(5)
   details       String?
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  /// Cuándo y quién la aprobó o la rechazó.
+  resolvedAt    DateTime?     @db.Timestamptz(3)
+  resolvedById  String?       @db.Uuid
   business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  resolvedBy    User?         @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+  appointments  Appointment[]
 
   @@index([businessId, status, createdAt])
 }
@@ -169,4 +181,71 @@ model RateLimit {
   resetAt DateTime @db.Timestamptz(3)
 
   @@index([resetAt])
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+}
+
+/// Se crea o se vincula al aprobar una solicitud, nunca al enviarla.
+model Customer {
+  id           String        @id @default(uuid()) @db.Uuid
+  businessId   String        @db.Uuid
+  name         String
+  phone        String
+  /// Teléfono con prefijo y solo con cifras, para reconocer al mismo cliente.
+  phoneKey     String
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@unique([businessId, phoneKey])
+}
+
+/// Una visita aprobada.
+model Appointment {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  requestId       String?         @db.Uuid
+  customerId      String          @db.Uuid
+  /// Vacío si todavía no se ha asignado a nadie.
+  assigneeId      String?         @db.Uuid
+  cleaningType    CleaningType
+  startsAt        DateTime        @db.Timestamptz(3)
+  durationMinutes Int
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  business        Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  request         BookingRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  customer        Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  assignee        User?           @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  payment         Payment?
+
+  @@index([businessId, startsAt])
+  @@index([requestId])
+}
+
+/// Lo acordado por una visita. Nunca guarda números de tarjeta.
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  businessId    String        @db.Uuid
+  appointmentId String        @unique @db.Uuid
+  /// En céntimos: 12,50 se guarda como 1250.
+  amountCents   Int
+  currency      String        @db.Char(3)
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  appointment   Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, status])
 }

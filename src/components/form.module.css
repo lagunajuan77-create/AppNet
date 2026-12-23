@@ -92,6 +92,12 @@
   transition: filter 0.15s;
 }
 
+.secondary {
+  border-color: #8a9a90;
+  background: var(--surface);
+  color: var(--ink);
+}
+
 .button:hover:not(:disabled),
 .buttonLink:hover {
   filter: brightness(1.12);

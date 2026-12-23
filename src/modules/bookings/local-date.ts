@@ -1,9 +1,31 @@
-/** Fecha y hora actuales del negocio, como `2026-12-22T18:30`. */
-export function localNow(timeZone: string) {
-  return new Date()
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Fecha y hora en el negocio, como `2026-12-22T18:30`. */
+export function toLocal(date: Date, timeZone: string) {
+  return date
     .toLocaleString("sv-SE", { timeZone })
     .slice(0, 16)
     .replace(" ", "T");
+}
+
+export function localNow(timeZone: string) {
+  return toLocal(new Date(), timeZone);
+}
+
+/**
+ * Momento exacto de una fecha y hora del negocio. Devuelve `null` si esa hora
+ * no existe porque el reloj se adelanta; si se repite, usa la primera.
+ */
+export function toInstant(local: string, timeZone: string) {
+  const wall = Date.parse(`${local}:00Z`);
+  // La diferencia horaria de antes y de después de un posible cambio de hora.
+  for (const near of [wall - DAY, wall + DAY]) {
+    const offset =
+      Date.parse(`${toLocal(new Date(near), timeZone)}:00Z`) - near;
+    const instant = new Date(wall - offset);
+    if (toLocal(instant, timeZone) === local) return instant;
+  }
+  return null;
 }
 
 /** Primer y último día que se pueden pedir: desde hoy hasta dentro de un año. */

@@ -70,3 +70,52 @@
 .list .help {
   font-size: 0.88rem;
 }
+
+.head strong[data-status="ACCEPTED"] {
+  background: #e4f2dc;
+  color: #1d4a2a;
+}
+
+.head strong[data-status="REJECTED"] {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.review {
+  margin-top: 1rem;
+}
+
+.reject {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.links {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.links li:first-child {
+  border-top: 0;
+}
+
+.links a {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.links span {
+  color: var(--muted);
+}

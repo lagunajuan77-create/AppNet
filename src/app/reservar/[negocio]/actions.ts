@@ -6,10 +6,12 @@ import { cleaningTypes, REQUEST_LIMITS } from "@/modules/bookings/options";
 import { submitRequest, type SubmitResult } from "@/modules/bookings/requests";
 import { isOption } from "@/modules/brand/options";
 import { isPhone } from "@/modules/brand/phone";
+import { isEmail } from "@/modules/messaging/email";
 
 export type RequestValues = {
   name: string;
   phone: string;
+  email: string;
   cleaningType: string;
   area: string;
   date: string;
@@ -45,6 +47,7 @@ function readText(formData: FormData, name: string) {
 function findError({
   name,
   phone,
+  email,
   cleaningType,
   area,
   date,
@@ -54,6 +57,9 @@ function findError({
   if (!name || name.length > REQUEST_LIMITS.name) return "Escribe tu nombre.";
   if (phone.length > REQUEST_LIMITS.phone || !isPhone(phone)) {
     return "Escribe un teléfono válido, por ejemplo +34 600 123 456.";
+  }
+  if (email && !isEmail(email)) {
+    return "Escribe un correo válido o deja ese campo vacío.";
   }
   if (!isOption(cleaningTypes, cleaningType)) {
     return "Elige el tipo de limpieza.";
@@ -76,6 +82,7 @@ export async function submitRequestAction(
   const values = {
     name: readText(formData, "name"),
     phone: readText(formData, "phone"),
+    email: readText(formData, "email"),
     cleaningType: readText(formData, "cleaningType"),
     area: readText(formData, "area"),
     date: readText(formData, "date"),
@@ -105,6 +112,7 @@ export async function submitRequestAction(
   const result = await submitRequest(readText(formData, "slug"), address, {
     ...values,
     cleaningType,
+    email: values.email || null,
     details: values.details || null,
     submissionId,
   });

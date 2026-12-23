@@ -34,7 +34,10 @@ export default async function TeamPage({
                   <details className={team.remove}>
                     <summary>Quitar</summary>
                     <form action={removeMemberAction.bind(null, slug, id)}>
-                      <p>Dejará de ver el negocio. Su cuenta no se borra.</p>
+                      <p>
+                        Dejará de ver el negocio y sus próximas visitas quedarán
+                        sin asignar. Su cuenta no se borra.
+                      </p>
                       <button type="submit">Sí, quitar</button>
                     </form>
                   </details>

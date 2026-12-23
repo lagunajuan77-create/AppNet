@@ -28,7 +28,10 @@ export function BusinessNav({
       </Link>
       {isOwner && (
         <>
-          <Link href={requests} aria-current={current(requests)}>
+          <Link
+            href={requests}
+            aria-current={pathname.startsWith(requests) ? "page" : undefined}
+          >
             <span className={styles.dotted}>
               <Icon name="inbox" />
               {pending > 0 && (

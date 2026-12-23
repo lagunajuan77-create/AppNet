@@ -11,6 +11,7 @@ import {
 import formStyles from "@/components/form.module.css";
 import { Icon } from "@/components/icon";
 import { cleaningTypes, REQUEST_LIMITS } from "@/modules/bookings/options";
+import { EMAIL_MAX_LENGTH } from "@/modules/messaging/email";
 import { submitRequestAction } from "./actions";
 import styles from "./page.module.css";
 
@@ -26,6 +27,7 @@ type Props = {
 const empty = {
   name: "",
   phone: "",
+  email: "",
   cleaningType: "",
   area: "",
   date: "",
@@ -87,6 +89,15 @@ export function RequestForm({
           autoComplete="tel"
           maxLength={REQUEST_LIMITS.phone}
           defaultValue={values.phone}
+        />
+        <Field
+          label="Correo (opcional)"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={EMAIL_MAX_LENGTH}
+          required={false}
+          defaultValue={values.email}
         />
         <SelectField
           label="Tipo de limpieza"
