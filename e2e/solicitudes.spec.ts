@@ -174,10 +174,16 @@ test("el servidor rechaza datos no válidos sin perder lo escrito", async ({
   await submit();
   await expect(alert).toContainText("tipo de limpieza");
   await client.getByLabel("Tipo de limpieza").selectOption("HOME");
-  await client.getByLabel("Zona o código postal").fill("");
-  await submit();
-  await expect(alert).toContainText("zona o código postal");
-  await client.getByLabel("Zona o código postal").fill("Centro");
+  for (const [label, message, value] of [
+    ["Calle y número", "la calle y el número", "Calle Sol 2"],
+    ["Código postal", "el código postal", "28013"],
+    ["Municipio", "el municipio", "Madrid"],
+  ]) {
+    await client.getByLabel(label).fill("   ");
+    await submit();
+    await expect(alert).toContainText(message);
+    await client.getByLabel(label).fill(value);
+  }
   for (const days of [-2, 400]) {
     await client.getByLabel("Fecha preferida").fill(inDays(days));
     await submit();

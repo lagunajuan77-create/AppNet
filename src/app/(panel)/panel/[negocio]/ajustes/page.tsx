@@ -38,6 +38,7 @@ export default async function BusinessSettingsPage({
               phone: business.phone ?? "",
               currency: business.currency,
               timeZone: business.timeZone,
+              country: business.country,
             }}
           />
         </section>

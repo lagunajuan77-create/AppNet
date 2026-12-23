@@ -49,6 +49,7 @@ export const getOwnBusiness = cache(async (slug: string) => {
           phone: true,
           currency: true,
           timeZone: true,
+          country: true,
           primaryColor: true,
           accentColor: true,
           logoKey: true,

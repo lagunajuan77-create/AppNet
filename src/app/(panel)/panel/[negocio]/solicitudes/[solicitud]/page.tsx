@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatAddress } from "@/modules/bookings/address";
 import { getRequest } from "@/modules/bookings/approvals";
 import { requestDateRange } from "@/modules/bookings/local-date";
 import {
   acceptanceText,
+  addressText,
   formatPreferred,
   formatRule,
   formatVisit,
@@ -17,6 +19,7 @@ import team from "../../equipo/team.module.css";
 import inbox from "../inbox.module.css";
 import { RequestData } from "../request-data";
 import { rejectAction } from "./actions";
+import { AddressForm } from "./address-form";
 import { ApprovalForm } from "./approval-form";
 import { AssignForm } from "./assign-form";
 import { ClientMessage } from "./client-message";
@@ -44,6 +47,7 @@ export default async function RequestPage({
   const appointment = appointments.at(0);
   const payment = appointment?.payment;
   const { frequency, series } = request;
+  const address = formatAddress(request);
   const unassigned = appointments.filter(({ assignee }) => !assignee).length;
   const contact = {
     phoneKey,
@@ -63,7 +67,7 @@ export default async function RequestPage({
       <div className={styles.forms}>
         <section className={styles.card}>
           <div className={inbox.head}>
-            <h2>Lo que pidió</h2>
+            <h2>Datos de la solicitud</h2>
             <strong data-status={request.status}>
               {states[request.status]}
             </strong>
@@ -76,6 +80,48 @@ export default async function RequestPage({
             </p>
           )}
         </section>
+
+        {request.status !== "REJECTED" && (
+          <section className={styles.card}>
+            <h2>Dirección de la limpieza</h2>
+            <p>{address ?? "Sin dirección"}</p>
+            {!address && request.status === "PENDING" && (
+              <p className={inbox.help}>Hace falta para poder aprobar.</p>
+            )}
+            {series && (
+              <p className={inbox.help}>
+                Vale para todas las visitas de la serie.
+              </p>
+            )}
+            <AddressForm
+              slug={slug}
+              id={id}
+              address={{
+                street: request.street ?? "",
+                unit: request.unit ?? "",
+                postalCode: request.postalCode ?? "",
+                city: request.city ?? "",
+              }}
+              country={business.country}
+              isMissing={!address}
+              message={
+                address &&
+                appointment && (
+                  <ClientMessage
+                    {...contact}
+                    label="Aviso del cambio de dirección"
+                    text={addressText({
+                      ...common,
+                      address,
+                      visit: formatVisit(appointment.startsAt, timeZone),
+                      rule: series,
+                    })}
+                  />
+                )
+              }
+            />
+          </section>
+        )}
 
         {request.status === "PENDING" && (
           <section className={styles.card}>
@@ -184,6 +230,7 @@ export default async function RequestPage({
                 text={acceptanceText({
                   ...common,
                   ...payment,
+                  address,
                   visit: formatVisit(appointment.startsAt, timeZone),
                   durationMinutes: appointment.durationMinutes,
                   series: series && {

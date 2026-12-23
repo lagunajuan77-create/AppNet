@@ -5,6 +5,7 @@ import { getPhoneKey, linkCustomer } from "@/modules/clients/customers";
 import { requireOwnedBusiness } from "@/modules/identity/businesses";
 import { requireUser } from "@/modules/identity/session";
 import { getPrisma } from "@/server/database/client";
+import { addressSelect, formatAddress } from "./address";
 import { requestDateRange, toInstant } from "./local-date";
 import type { PaymentMethod } from "./options";
 import { firstVisit, isRule, seriesDates, seriesKey } from "./recurrence";
@@ -14,6 +15,7 @@ type Conflict = Awaited<ReturnType<typeof findConflicts>>[number];
 export type ApprovalResult =
   | { type: "done" }
   | { type: "already-resolved" }
+  | { type: "missing-address" }
   | { type: "invalid-date" }
   | { type: "invalid-days" }
   | { type: "invalid-end" }
@@ -45,7 +47,13 @@ export async function getRequest(slug: string, id: string) {
   const [business, request, members] = await Promise.all([
     prisma.business.findUniqueOrThrow({
       where: { id: businessId },
-      select: { name: true, workMode: true, timeZone: true, currency: true },
+      select: {
+        name: true,
+        workMode: true,
+        timeZone: true,
+        currency: true,
+        country: true,
+      },
     }),
     prisma.bookingRequest.findFirst({
       where: { id, businessId },
@@ -57,6 +65,7 @@ export async function getRequest(slug: string, id: string) {
         email: true,
         cleaningType: true,
         area: true,
+        ...addressSelect,
         preferredDate: true,
         preferredTime: true,
         frequency: true,
@@ -138,6 +147,8 @@ export async function approveRequest(
     });
     if (!request) notFound();
     if (request.status !== "PENDING") return { type: "already-resolved" };
+    // Sin ella, nadie sabría dónde hacer la visita.
+    if (!formatAddress(request)) return { type: "missing-address" };
     const { frequency } = request;
 
     const { workMode, timeZone, currency } =

@@ -8,7 +8,7 @@ import {
 import { getPrisma } from "@/server/database/client";
 import { getStorage } from "@/server/integrations/storage";
 import type { LogoExtension } from "./logo-file";
-import type { WorkMode } from "./options";
+import type { Country, WorkMode } from "./options";
 
 type Brand = { name: string; primaryColor: string; accentColor: string };
 
@@ -17,6 +17,7 @@ type Settings = {
   phone: string | null;
   currency: string;
   timeZone: string;
+  country: Country;
 };
 
 type LogoChange =

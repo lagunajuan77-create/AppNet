@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { detectLogoType } from "@/modules/brand/logo-file";
 import {
+  countries,
   currencies,
   isOption,
   LOGO_MAX_BYTES,
@@ -34,6 +35,7 @@ export type SettingsValues = {
   phone: string;
   currency: string;
   timeZone: string;
+  country: string;
 };
 
 function readText(formData: FormData, name: string) {
@@ -98,13 +100,15 @@ export async function updateSettingsAction(
     phone: readText(formData, "phone"),
     currency: readText(formData, "currency"),
     timeZone: readText(formData, "timeZone"),
+    country: readText(formData, "country"),
   };
-  const { workMode, phone, currency, timeZone } = values;
+  const { workMode, phone, currency, timeZone, country } = values;
   const attempt = previous.attempt + 1;
   const fail = (error: string) => ({ attempt, values, error });
 
   if (!isOption(workModes, workMode)) return fail("Elige cómo trabajas.");
   if (!isOption(currencies, currency)) return fail("Elige una moneda.");
+  if (!isOption(countries, country)) return fail("Elige un país.");
   if (!isOption(timeZones, timeZone)) return fail("Elige una zona horaria.");
   if (phone && !isPhone(phone)) {
     return fail("Escribe un teléfono válido, por ejemplo +34 600 123 456.");
@@ -115,6 +119,7 @@ export async function updateSettingsAction(
     phone: phone || null,
     currency,
     timeZone,
+    country,
   });
   revalidatePath("/panel", "layout");
   return { attempt, values, saved: true };

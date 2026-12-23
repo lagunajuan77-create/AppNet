@@ -29,6 +29,7 @@ export const getPublicPage = cache(async (slug: string) => {
       showPhone: true,
       isPublished: true,
       timeZone: true,
+      country: true,
     },
   });
   if (!business) return null;

@@ -132,6 +132,8 @@ test("guardar los ajustes sin perder lo escrito", async ({ page }) => {
   await form.getByLabel("¿Cómo trabajas?").selectOption("TEAM");
   await form.getByLabel("Moneda").selectOption("USD");
   await form.getByLabel("Zona horaria").selectOption("Atlantic/Canary");
+  await expect(form.getByLabel("País")).toHaveValue("ES");
+  await form.getByLabel("País").selectOption("PT");
   await form.getByLabel("Teléfono").fill("no es un teléfono");
   await save.click();
   await expect(form.getByRole("alert")).toContainText("teléfono válido");
@@ -149,6 +151,7 @@ test("guardar los ajustes sin perder lo escrito", async ({ page }) => {
   await expect(form.getByLabel("Teléfono")).toHaveValue("+34 600 123 456");
   await expect(form.getByLabel("Moneda")).toHaveValue("USD");
   await expect(form.getByLabel("Zona horaria")).toHaveValue("Atlantic/Canary");
+  await expect(form.getByLabel("País")).toHaveValue("PT");
 });
 
 test("solo el propietario cambia la marca y nadie ajeno ve el logo", async ({

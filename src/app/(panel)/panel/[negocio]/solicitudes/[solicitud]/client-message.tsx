@@ -7,6 +7,7 @@ import { emailLink } from "@/modules/messaging/email";
 import { whatsappLink } from "@/modules/messaging/whatsapp";
 
 type Props = {
+  label?: string;
   text: string;
   phoneKey: string;
   email: string | null;
@@ -14,7 +15,13 @@ type Props = {
 };
 
 /** El propietario revisa el texto y lo envía él mismo. */
-export function ClientMessage({ text, phoneKey, email, subject }: Props) {
+export function ClientMessage({
+  label = "Texto para el cliente",
+  text,
+  phoneKey,
+  email,
+  subject,
+}: Props) {
   const whatsapp = whatsappLink(phoneKey, text);
   const container = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,12 +39,7 @@ export function ClientMessage({ text, phoneKey, email, subject }: Props) {
 
   return (
     <div ref={container} className={styles.form}>
-      <TextAreaField
-        label="Texto para el cliente"
-        readOnly
-        rows={9}
-        value={text}
-      />
+      <TextAreaField label={label} readOnly rows={10} value={text} />
       {whatsapp ? (
         <a
           href={whatsapp}

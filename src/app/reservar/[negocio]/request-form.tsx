@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AddressFields } from "@/components/address-fields";
 import {
   Field,
   FormError,
@@ -20,6 +21,7 @@ import {
   type Frequency,
 } from "@/modules/bookings/options";
 import { lastSeriesEnd } from "@/modules/bookings/recurrence";
+import type { Country } from "@/modules/brand/options";
 import { EMAIL_MAX_LENGTH } from "@/modules/messaging/email";
 import { submitRequestAction } from "./actions";
 import styles from "./page.module.css";
@@ -28,6 +30,7 @@ type Props = {
   slug: string;
   businessName: string;
   submissionId: string;
+  country: Country;
   dates: { min: string; max: string };
   /** En la vista previa se ve el formulario, pero no se puede enviar. */
   disabled: boolean;
@@ -38,7 +41,7 @@ const empty = {
   phone: "",
   email: "",
   cleaningType: "",
-  area: "",
+  address: { street: "", unit: "", postalCode: "", city: "" },
   date: "",
   time: "",
   mode: "ONCE",
@@ -52,6 +55,7 @@ export function RequestForm({
   slug,
   businessName,
   submissionId,
+  country,
   dates,
   disabled,
 }: Props) {
@@ -118,13 +122,10 @@ export function RequestForm({
           options={{ "": "Elige una opción", ...cleaningTypes }}
           defaultValue={values.cleaningType}
         />
-        <Field
-          label="Zona o código postal"
-          name="area"
-          autoComplete="postal-code"
-          maxLength={REQUEST_LIMITS.area}
-          defaultValue={values.area}
-        />
+        <AddressFields values={values.address} country={country} autoComplete />
+        <p className={styles.privacy}>
+          La dirección se usa para organizar la limpieza.
+        </p>
         <fieldset className={formStyles.choices}>
           <legend>¿Puntual o recurrente?</legend>
           {Object.entries(requestModes).map(([value, label]) => (

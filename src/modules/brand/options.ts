@@ -12,6 +12,13 @@ export const timeZones = {
   "Europe/Lisbon": "Portugal (Lisboa)",
 };
 
+export const countries = {
+  ES: "España",
+  PT: "Portugal",
+};
+
+export type Country = keyof typeof countries;
+
 export const workModes = {
   SOLO: "Trabajo por mi cuenta",
   TEAM: "Tengo un equipo",

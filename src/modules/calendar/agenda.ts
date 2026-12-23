@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { addressSelect } from "@/modules/bookings/address";
 import { addDays, toLocal } from "@/modules/bookings/local-date";
 import { requireMembership } from "@/modules/identity/businesses";
 import { getPrisma } from "@/server/database/client";
@@ -71,7 +72,7 @@ export async function getVisit(slug: string, id: string) {
       requestId: true,
       assignee: { select: { name: true } },
       customer: { select: { name: true, phone: true } },
-      request: { select: { area: true, details: true } },
+      request: { select: { area: true, details: true, ...addressSelect } },
       series: { select: { frequency: true, days: true } },
     },
   });

@@ -44,7 +44,10 @@ export async function fillRequest(page: Page, slug: string, name: string) {
   await page.getByLabel("Tu nombre").fill(name);
   await page.getByLabel("Teléfono").fill("+34 600 111 222");
   await page.getByLabel("Tipo de limpieza").selectOption("DEEP");
-  await page.getByLabel("Zona o código postal").fill("28013");
+  await page.getByLabel("Calle y número").fill("Calle Mayor 1");
+  await page.getByLabel("Piso y puerta").fill("2.º B");
+  await page.getByLabel("Código postal").fill("28013");
+  await page.getByLabel("Municipio").fill("Madrid");
   await page.getByLabel("Fecha preferida").fill(inDays(7));
   await page.getByLabel("Hora preferida").selectOption("09:30");
 }
@@ -90,6 +93,11 @@ export async function readBookings(slug: string): Promise<BookingData> {
 /** Identificadores de las visitas que son de una serie. */
 export async function readSeriesVisits(slug: string): Promise<string[]> {
   return JSON.parse(await runBookingData("series-visits", slug));
+}
+
+/** Deja las solicitudes como las de antes de pedir la dirección. */
+export async function forgetAddresses(slug: string) {
+  await runBookingData("forget-address", slug);
 }
 
 /** Hace fallar los pagos de ese importe mientras dura `run`. */

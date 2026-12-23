@@ -62,6 +62,7 @@ export default async function PublicBusinessPage({
             slug={slug}
             businessName={name}
             submissionId={randomUUID()}
+            country={page.country}
             dates={page.dates}
             disabled={!isPublished}
           />

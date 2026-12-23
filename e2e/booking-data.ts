@@ -1,6 +1,6 @@
 // Consulta lo que se ha creado en un negocio de pruebas, o hace fallar a
 // propósito los pagos de un importe concreto.
-// Uso: node e2e/booking-data.ts <read|series-visits|block|unblock> <slug|céntimos>
+// Uso: node e2e/booking-data.ts <read|series-visits|forget-address|block|unblock> <slug|céntimos>
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 
@@ -44,6 +44,17 @@ try {
       select: { id: true },
     });
     console.log(JSON.stringify(visits.map(({ id }) => id)));
+  } else if (command === "forget-address") {
+    await prisma.bookingRequest.updateMany({
+      where: { business: { slug: value } },
+      data: {
+        area: "Centro",
+        street: null,
+        unit: null,
+        postalCode: null,
+        city: null,
+      },
+    });
   } else {
     const cents = Number(value);
     if (!Number.isInteger(cents)) throw new Error("Importe no válido");

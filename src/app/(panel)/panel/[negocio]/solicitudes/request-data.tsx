@@ -1,3 +1,4 @@
+import { formatAddress, type StoredAddress } from "@/modules/bookings/address";
 import {
   formatDay,
   formatPreferred,
@@ -12,7 +13,7 @@ import { phoneLink } from "@/modules/brand/phone";
 import inbox from "./inbox.module.css";
 
 type Props = {
-  request: {
+  request: StoredAddress & {
     phone: string;
     email: string | null;
     cleaningType: CleaningType;
@@ -26,9 +27,10 @@ type Props = {
   };
 };
 
-/** Lo que pidió el cliente. */
+/** Lo que pidió el cliente, con la dirección ya corregida si ha cambiado. */
 export function RequestData({ request }: Props) {
   const { frequency, repeatDays, repeatUntil } = request;
+  const address = formatAddress(request);
   return (
     <dl className={inbox.data}>
       <div>
@@ -54,9 +56,15 @@ export function RequestData({ request }: Props) {
         </>
       )}
       <div>
-        <dt>Zona</dt>
-        <dd>{request.area}</dd>
+        <dt>Dirección actual</dt>
+        <dd>{address ?? "Sin dirección"}</dd>
       </div>
+      {!address && (
+        <div>
+          <dt>Zona</dt>
+          <dd>{request.area}</dd>
+        </div>
+      )}
       <div>
         <dt>Teléfono</dt>
         <dd>

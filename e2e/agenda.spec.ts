@@ -163,7 +163,7 @@ test("el propietario ve sus visitas por semana y por mes, y sus datos", async ({
     "2 h",
     "Limpieza profunda",
     "+34 600 111 222",
-    "28013",
+    "Calle Mayor 1, 2.º B, 28013 Madrid",
     "Cada semana, el",
     "Las llaves, en portería.",
     "Titular",
@@ -237,6 +237,7 @@ test("cada miembro ve solo sus visitas, sin precios ni pagos", async ({
     expect(html).toContain("De Berta");
     expect(html).not.toContain("Del Titular");
     expect(html).not.toContain("De Nadie");
+    expect(html).not.toContain("Calle Mayor");
   }
 
   // Tampoco pidiendo el detalle directamente.
@@ -246,7 +247,7 @@ test("cada miembro ve solo sus visitas, sin precios ni pagos", async ({
   };
   const own = await read(memberPage, paths["De Berta"]);
   expect(own.status).toBe(200);
-  expect(own.text).toContain("28013");
+  expect(own.text).toContain("Calle Mayor 1, 2.º B, 28013 Madrid");
   for (const secret of ["45,50", "4550", "Efectivo", "CASH", "Precio"]) {
     expect(own.text).not.toContain(secret);
   }

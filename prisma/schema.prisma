@@ -13,6 +13,12 @@ enum WorkMode {
   TEAM
 }
 
+/// Decide el formato del código postal.
+enum Country {
+  ES
+  PT
+}
+
 enum MembershipRole {
   OWNER
   MEMBER
@@ -24,6 +30,7 @@ model Business {
   slug         String              @unique
   workMode     WorkMode            @default(SOLO)
   timeZone     String              @default("Europe/Madrid")
+  country      Country             @default(ES)
   currency     String              @default("EUR") @db.Char(3)
   phone        String?
   primaryColor String              @default("#214c3d") @db.Char(7)
@@ -166,7 +173,13 @@ model BookingRequest {
   /// Opcional: solo si el cliente quiere recibir la respuesta por correo.
   email         String?
   cleaningType  CleaningType
+  /// Zona que escribía el cliente; en las nuevas, su código postal.
   area          String
+  /// Dirección de la limpieza. Vacía en las solicitudes antiguas.
+  street        String?
+  unit          String?
+  postalCode    String?
+  city          String?
   /// Día y hora que prefiere el cliente, según el reloj del negocio.
   preferredDate DateTime           @db.Date
   preferredTime String             @db.Char(5)

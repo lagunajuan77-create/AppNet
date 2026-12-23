@@ -1,6 +1,12 @@
 "use server";
 
 import { headers } from "next/headers";
+import {
+  findAddressError,
+  postalCodeError,
+  readAddress,
+  type Address,
+} from "@/modules/bookings/address";
 import { isDate } from "@/modules/bookings/local-date";
 import {
   cleaningTypes,
@@ -20,7 +26,7 @@ export type RequestValues = {
   phone: string;
   email: string;
   cleaningType: string;
-  area: string;
+  address: Address;
   date: string;
   time: string;
   mode: string;
@@ -43,6 +49,8 @@ const errors: Record<Exclude<SubmitResult, "sent">, string> = {
   "invalid-date": "Elige una fecha y una hora futuras, como mucho a un año.",
   "invalid-end":
     "La fecha final debe estar entre la primera limpieza y 12 meses después.",
+  "invalid-postal-code-ES": postalCodeError("ES"),
+  "invalid-postal-code-PT": postalCodeError("PT"),
   "too-many": "Se han enviado demasiadas solicitudes. Inténtalo más tarde.",
   "already-sent":
     "Ya habíamos recibido esta solicitud con otros datos. Recarga la página para enviar una nueva.",
@@ -62,7 +70,7 @@ function findError({
   phone,
   email,
   cleaningType,
-  area,
+  address,
   date,
   time,
   mode,
@@ -81,9 +89,8 @@ function findError({
   if (!isOption(cleaningTypes, cleaningType)) {
     return "Elige el tipo de limpieza.";
   }
-  if (!area || area.length > REQUEST_LIMITS.area) {
-    return "Escribe tu zona o código postal.";
-  }
+  const addressError = findAddressError(address);
+  if (addressError) return addressError;
   if (!isDate(date)) return "Elige una fecha.";
   if (!isOption(requestTimes, time)) {
     return "Elige una hora entre las 08:00 y las 20:00.";
@@ -112,7 +119,7 @@ export async function submitRequestAction(
     phone: readText(formData, "phone"),
     email: readText(formData, "email"),
     cleaningType: readText(formData, "cleaningType"),
-    area: readText(formData, "area"),
+    address: readAddress(formData),
     date: readText(formData, "date"),
     time: readText(formData, "time"),
     mode: readText(formData, "mode"),
@@ -139,23 +146,27 @@ export async function submitRequestAction(
 
   // La última dirección es la que añade el proxy; las anteriores las puede
   // inventar quien envía. Se ajustará al alojamiento en la etapa 6.
-  const address =
+  const clientAddress =
     (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "";
-  const result = await submitRequest(readText(formData, "slug"), address, {
-    name: values.name,
-    phone: values.phone,
-    area: values.area,
-    date: values.date,
-    time: values.time,
-    cleaningType,
-    repeat:
-      mode === "REPEAT" && isOption(frequencies, frequency)
-        ? { frequency, days, until }
-        : null,
-    email: values.email || null,
-    details: values.details || null,
-    submissionId,
-  });
+  const result = await submitRequest(
+    readText(formData, "slug"),
+    clientAddress,
+    {
+      name: values.name,
+      phone: values.phone,
+      address: values.address,
+      date: values.date,
+      time: values.time,
+      cleaningType,
+      repeat:
+        mode === "REPEAT" && isOption(frequencies, frequency)
+          ? { frequency, days, until }
+          : null,
+      email: values.email || null,
+      details: values.details || null,
+      submissionId,
+    },
+  );
   return result === "sent"
     ? { attempt, values, sent: true }
     : { attempt, values, error: errors[result] };

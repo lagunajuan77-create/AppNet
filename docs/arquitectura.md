@@ -61,10 +61,10 @@ Next.js permite organizar las pantallas con App Router y crear endpoints mediant
 
 Se construye en tres partes: **2A**, recibir solicitudes puntuales; **2B**, aprobarlas o rechazarlas; y **2C**, añadir las recurrentes. El alcance y los criterios de cada una están en el [plan de trabajo](plan-de-trabajo.md).
 
-1. El cliente abre la página publicada del negocio y rellena el formulario, sin crear una cuenta. En la 2A la limpieza es puntual; la 2C añade la frecuencia y la fecha final.
+1. El cliente abre la página publicada del negocio y rellena el formulario, sin crear una cuenta. En la 2A la limpieza es puntual; la 2C añade la frecuencia y la fecha final, y la 3A2, la dirección completa. El código postal se valida según el país del negocio.
 2. La app muestra un chulito y “Solicitud recibida”, e indica que está pendiente. Eso confirma que el formulario llegó; **no significa que la cita ya esté aprobada**.
 3. La solicitud aparece en la bandeja del propietario y el panel enseña un punto rojo mientras quede alguna pendiente. En este punto no existe ninguna cita ni ningún pago.
-4. El propietario (2B) la rechaza o la aprueba. Al aprobar, confirma la fecha, la hora y la duración, elige quién la hace e indica el precio por visita y el método acordado: efectivo o tarjeta. La cita y su pago pendiente se crean juntos o no se crea ninguno, y en la misma operación se crea o se vincula la ficha del cliente.
+4. El propietario (2B) la rechaza o la aprueba. Al aprobar, confirma la fecha, la hora y la duración, elige quién la hace e indica el precio por visita y el método acordado: efectivo o tarjeta. La cita y su pago pendiente se crean juntos o no se crea ninguno, y en la misma operación se crea o se vincula la ficha del cliente. Desde la 3A2 no se puede aprobar sin la dirección, que se guarda en la solicitud y vale para todas sus visitas.
 5. Si es recurrente (2C), se comprueban todas las fechas antes de crear nada. Sin conflictos, se crea la serie completa, con todas sus visitas y sus pagos pendientes hasta la fecha final, que no puede superar los 12 meses desde la primera visita. Si alguna tiene conflicto, no se crea ninguna. Los calendarios semanal y mensual llegan en la etapa 3.
 6. La app prepara un texto con el resultado y el precio acordado para que el propietario lo envíe: puede copiarlo, o abrir WhatsApp o su programa de correo con el mensaje ya escrito (2B). El historial de conversaciones llega en la etapa 4.
 

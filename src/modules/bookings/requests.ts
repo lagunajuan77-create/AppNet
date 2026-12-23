@@ -1,9 +1,13 @@
 import "server-only";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Prisma } from "@/generated/prisma/client";
+import type { Country } from "@/modules/brand/options";
+import { lockBusiness } from "@/modules/calendar/availability";
 import { requireOwnedBusiness } from "@/modules/identity/businesses";
 import { getPrisma } from "@/server/database/client";
 import { consumeLimit } from "@/server/security/rate-limit";
+import { addressSelect, isPostalCode, type Address } from "./address";
 import { localNow, requestDateRange } from "./local-date";
 import type { CleaningType } from "./options";
 import { firstVisit, seriesDates, type Rule } from "./recurrence";
@@ -20,7 +24,7 @@ export type NewRequest = {
   phone: string;
   email: string | null;
   cleaningType: CleaningType;
-  area: string;
+  address: Address;
   date: string;
   time: string;
   /** `null` si es puntual. */
@@ -28,7 +32,10 @@ export type NewRequest = {
   details: string | null;
 };
 
+type InvalidPostalCode = `invalid-postal-code-${Country}`;
+
 export type SubmitResult =
+  | InvalidPostalCode
   | "sent"
   | "unavailable"
   | "invalid-date"
@@ -40,18 +47,20 @@ export type SubmitResult =
 export async function submitRequest(
   slug: string,
   clientAddress: string,
-  { date, time, repeat, ...request }: NewRequest,
+  { date, time, repeat, address, ...request }: NewRequest,
 ): Promise<SubmitResult> {
   const prisma = getPrisma();
   const business = await prisma.business.findFirst({
     where: { slug, isPublished: true },
-    select: { id: true, timeZone: true },
+    select: { id: true, timeZone: true, country: true },
   });
   if (!business) return "unavailable";
-  const { id: businessId, timeZone } = business;
+  const { id: businessId, timeZone, country } = business;
 
   const data = {
     ...request,
+    ...toStored(address),
+    area: address.postalCode,
     businessId,
     preferredDate: new Date(`${date}T00:00:00Z`),
     preferredTime: time,
@@ -61,6 +70,9 @@ export async function submitRequest(
   };
   const repeated = await findRepeated(data);
   if (repeated) return repeated;
+  if (!isPostalCode(address.postalCode, country)) {
+    return `invalid-postal-code-${country}`;
+  }
 
   // Si es recurrente, la fecha es desde cuándo: cuenta la primera visita.
   const first = repeat ? firstVisit(repeat, date) : date;
@@ -100,6 +112,11 @@ export async function submitRequest(
   return "sent";
 }
 
+const toStored = (address: Address) => ({
+  ...address,
+  unit: address.unit || null,
+});
+
 /** Repetir lo mismo cuenta como enviado; cambiarlo exige un envío nuevo. */
 async function findRepeated(
   data: Prisma.BookingRequestUncheckedCreateInput & { repeatDays: number[] },
@@ -115,6 +132,48 @@ async function findRepeated(
     },
   });
   return same ? "sent" : "already-sent";
+}
+
+export type AddressResult =
+  | InvalidPostalCode
+  | "saved"
+  /** Ya estaba aprobada: conviene avisar al cliente. */
+  | "changed-approved"
+  | "rejected";
+
+/** Añade o corrige la dirección, también la de las visitas ya aprobadas. */
+export async function updateAddress(
+  slug: string,
+  id: string,
+  address: Address,
+): Promise<AddressResult> {
+  const { id: businessId } = await requireOwnedBusiness(slug);
+  return getPrisma().$transaction(async (tx): Promise<AddressResult> => {
+    await lockBusiness(tx, businessId);
+    const request = await tx.bookingRequest.findFirst({
+      where: { id, businessId },
+      select: {
+        status: true,
+        ...addressSelect,
+        business: { select: { country: true } },
+      },
+    });
+    if (!request) notFound();
+    if (request.status === "REJECTED") return "rejected";
+    const { country } = request.business;
+    if (!isPostalCode(address.postalCode, country)) {
+      return `invalid-postal-code-${country}`;
+    }
+    const data = toStored(address);
+    const isSame =
+      data.street === request.street &&
+      data.unit === request.unit &&
+      data.postalCode === request.postalCode &&
+      data.city === request.city;
+    if (isSame) return "saved";
+    await tx.bookingRequest.update({ where: { id }, data });
+    return request.status === "ACCEPTED" ? "changed-approved" : "saved";
+  });
 }
 
 /** Solicitudes pendientes, las más recientes primero. Solo el propietario. */
@@ -137,6 +196,7 @@ export async function listPendingRequests(slug: string) {
         email: true,
         cleaningType: true,
         area: true,
+        ...addressSelect,
         preferredDate: true,
         preferredTime: true,
         frequency: true,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatAddress } from "@/modules/bookings/address";
 import { toLocal } from "@/modules/bookings/local-date";
 import {
   formatDay,
@@ -32,6 +33,7 @@ export default async function VisitPage({
   const visit = await getVisit(slug, id);
   const { startsAt, durationMinutes, timeZone, isOwner, payment } = visit;
   const { customer, request, series } = visit;
+  const address = request && formatAddress(request);
   const day = toLocal(startsAt, timeZone).slice(0, 10);
   const view = (await searchParams).vista === "mes" ? "mes" : "semana";
 
@@ -67,7 +69,11 @@ export default async function VisitPage({
               <a href={phoneLink(customer.phone)}>{customer.phone}</a>
             </dd>
           </div>
-          {request && (
+          <div>
+            <dt>Dirección</dt>
+            <dd>{address ?? "Sin dirección"}</dd>
+          </div>
+          {request && !address && (
             <div>
               <dt>Zona</dt>
               <dd>{request.area}</dd>

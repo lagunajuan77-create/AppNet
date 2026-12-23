@@ -144,7 +144,7 @@ Quedan fuera de la etapa 2 cambiar o cancelar visitas de una serie ya creada, qu
 
 ## Etapa 3 — Agenda y equipo
 
-Se divide en dos partes, que se terminan y revisan por separado.
+Se divide en tres partes, que se terminan y revisan por separado.
 
 ### Etapa 3A — Ver la agenda
 
@@ -164,6 +164,28 @@ Se divide en dos partes, que se terminan y revisan por separado.
 - Las visitas de series aparecen como fechas individuales e indican que pertenecen a una serie.
 - Las horas se muestran bien en la zona del negocio, incluidos los cambios de hora.
 - La agenda se puede usar a 360 px y no permite modificar ni crear visitas.
+
+### Etapa 3A2 — Dirección de la limpieza
+
+- El formulario de solicitud pide calle y número, código postal y municipio; piso y puerta son opcionales. Se explica que la dirección se usa para organizar la limpieza.
+- El negocio tiene un país (`ES` o `PT`) que decide el formato del código postal: cinco cifras en España; cuatro cifras, guion y tres cifras en Portugal. España es el valor predeterminado y Portugal se elige en Ajustes. No se comprueba que el código exista.
+- La dirección se guarda en la solicitud, no en la ficha del cliente. Todas las visitas de una serie usan la de su solicitud.
+- El propietario puede verla y añadirla o corregirla, antes o después de aprobar. El servidor no aprueba una solicitud si falta alguno de los campos obligatorios.
+- El propietario la ve en la solicitud y en la agenda. Cada miembro solo la ve en las visitas que tiene asignadas.
+- Las solicitudes y visitas anteriores se conservan: muestran «Sin dirección» y su zona hasta que el propietario la añada.
+- El mensaje de aceptación incluye la dirección completa. Si el propietario la cambia después de aprobar, la app prepara un mensaje para avisar al cliente. Lo envía el propietario; la app no lo manda ni guarda un historial.
+- Quedan fuera los mapas, el autocompletado, el cálculo de rutas y guardar varias direcciones por cliente.
+
+**Lista para avanzar cuando:**
+
+- El formulario pide los campos obligatorios, explica su uso y permite completar una solicitud sin JavaScript y en una pantalla de 360 px.
+- El código postal se valida según el país del negocio, sin consultar si existe.
+- El servidor impide aprobar solicitudes puntuales o recurrentes incompletas, aunque se envíe una petición modificada.
+- El propietario puede añadir y corregir la dirección antes y después de aprobar, y los mensajes preparados incluyen la dirección correspondiente.
+- Cambiar la dirección de una solicitud actualiza todas las visitas de su serie, sin crear una dirección en la ficha del cliente.
+- El propietario ve la dirección en sus solicitudes y en la agenda. Un miembro solo la ve en sus visitas asignadas, también al abrir directamente una visita.
+- Los registros anteriores no se pierden y muestran «Sin dirección» y su zona hasta que el propietario la complete.
+- Las pruebas cubren permisos, solicitudes puntuales y recurrentes, actualización posterior, los dos formatos de código postal, datos antiguos y uso móvil.
 
 ### Etapa 3B — Cambiar la agenda
 

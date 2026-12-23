@@ -3,7 +3,12 @@
 import { useActionState } from "react";
 import { Field, FormError, SelectField, SubmitButton } from "@/components/form";
 import styles from "@/components/form.module.css";
-import { currencies, timeZones, workModes } from "@/modules/brand/options";
+import {
+  countries,
+  currencies,
+  timeZones,
+  workModes,
+} from "@/modules/brand/options";
 import { updateSettingsAction, type SettingsValues } from "./actions";
 
 type Props = { slug: string; values: SettingsValues };
@@ -44,6 +49,12 @@ export function SettingsForm({ slug, values }: Props) {
         name="currency"
         options={currencies}
         defaultValue={state.values.currency}
+      />
+      <SelectField
+        label="País"
+        name="country"
+        options={countries}
+        defaultValue={state.values.country}
       />
       <SelectField
         label="Zona horaria"

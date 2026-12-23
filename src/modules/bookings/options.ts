@@ -72,4 +72,4 @@ export const requestTimes = Object.fromEntries(
   }),
 );
 
-export const REQUEST_LIMITS = { name: 80, phone: 30, area: 80, details: 1000 };
+export const REQUEST_LIMITS = { name: 80, phone: 30, details: 1000 };

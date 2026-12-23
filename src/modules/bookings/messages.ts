@@ -104,6 +104,7 @@ export function acceptanceText({
   amountCents,
   currency,
   method,
+  address,
   series,
 }: Common & {
   /** La visita o, en una serie, la primera. */
@@ -112,6 +113,8 @@ export function acceptanceText({
   amountCents: number;
   currency: string;
   method: PaymentMethod;
+  /** `null` en las aprobadas antes de pedir la dirección. */
+  address: string | null;
   series: { rule: Rule; count: number; last: string } | null;
 }) {
   return [
@@ -123,9 +126,28 @@ export function acceptanceText({
           `Última visita: ${series.last}`,
         ]
       : [`Fecha: ${visit}`]),
+    ...(address ? [`Dirección: ${address}`] : []),
     `Duración: ${formatDuration(durationMinutes)}`,
     `${series ? "Precio por visita" : "Precio"}: ${formatMoney(amountCents, currency)}, ${paidWith[method]}`,
     "¡Gracias!",
+  ].join("\n");
+}
+
+export function addressText({
+  clientName,
+  businessName,
+  cleaningType,
+  address,
+  visit,
+  rule,
+}: Common & { address: string; visit: string; rule: Rule | null }) {
+  return [
+    `Hola, ${clientName}. Hemos actualizado la dirección de tu ${service(cleaningType)} con ${businessName}:`,
+    `Dirección: ${address}`,
+    rule
+      ? `Vale para todas las visitas de la serie: ${formatRule(rule)}.`
+      : `Fecha: ${visit}`,
+    "Si no es correcta, avísanos.",
   ].join("\n");
 }
 
