@@ -1,6 +1,6 @@
 // Consulta lo que se ha creado en un negocio de pruebas, o hace fallar a
 // propósito los pagos de un importe concreto.
-// Uso: node e2e/booking-data.ts <read|block|unblock> <slug|céntimos>
+// Uso: node e2e/booking-data.ts <read|series-visits|block|unblock> <slug|céntimos>
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 
@@ -16,8 +16,12 @@ const prisma = new PrismaClient({
 try {
   if (command === "read") {
     const where = { business: { slug: value } };
-    const [customers, appointments, payments] = await Promise.all([
+    const [customers, series, appointments, payments] = await Promise.all([
       prisma.customer.findMany({ where, select: { name: true } }),
+      prisma.appointmentSeries.findMany({
+        where,
+        select: { frequency: true, days: true, startsOn: true, endsOn: true },
+      }),
       prisma.appointment.findMany({
         where,
         select: {
@@ -33,7 +37,13 @@ try {
         select: { amountCents: true, method: true, status: true },
       }),
     ]);
-    console.log(JSON.stringify({ customers, appointments, payments }));
+    console.log(JSON.stringify({ customers, series, appointments, payments }));
+  } else if (command === "series-visits") {
+    const visits = await prisma.appointment.findMany({
+      where: { business: { slug: value }, seriesId: { not: null } },
+      select: { id: true },
+    });
+    console.log(JSON.stringify(visits.map(({ id }) => id)));
   } else {
     const cents = Number(value);
     if (!Number.isInteger(cents)) throw new Error("Importe no válido");

@@ -1,8 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
-import { isDate, isTime } from "@/modules/bookings/local-date";
-import { cleaningTypes, REQUEST_LIMITS } from "@/modules/bookings/options";
+import { isDate } from "@/modules/bookings/local-date";
+import {
+  cleaningTypes,
+  frequencies,
+  REQUEST_LIMITS,
+  requestModes,
+  requestTimes,
+} from "@/modules/bookings/options";
+import { isRule, readDays } from "@/modules/bookings/recurrence";
 import { submitRequest, type SubmitResult } from "@/modules/bookings/requests";
 import { isOption } from "@/modules/brand/options";
 import { isPhone } from "@/modules/brand/phone";
@@ -16,6 +23,10 @@ export type RequestValues = {
   area: string;
   date: string;
   time: string;
+  mode: string;
+  frequency: string;
+  days: number[];
+  until: string;
   details: string;
 };
 
@@ -30,6 +41,8 @@ export type RequestState = {
 const errors: Record<Exclude<SubmitResult, "sent">, string> = {
   unavailable: "Este negocio no acepta solicitudes online en este momento.",
   "invalid-date": "Elige una fecha y una hora futuras, como mucho a un año.",
+  "invalid-end":
+    "La fecha final debe estar entre la primera limpieza y 12 meses después.",
   "too-many": "Se han enviado demasiadas solicitudes. Inténtalo más tarde.",
   "already-sent":
     "Ya habíamos recibido esta solicitud con otros datos. Recarga la página para enviar una nueva.",
@@ -52,6 +65,10 @@ function findError({
   area,
   date,
   time,
+  mode,
+  frequency,
+  days,
+  until,
   details,
 }: RequestValues) {
   if (!name || name.length > REQUEST_LIMITS.name) return "Escribe tu nombre.";
@@ -67,7 +84,17 @@ function findError({
   if (!area || area.length > REQUEST_LIMITS.area) {
     return "Escribe tu zona o código postal.";
   }
-  if (!isDate(date) || !isTime(time)) return "Elige una fecha y una hora.";
+  if (!isDate(date)) return "Elige una fecha.";
+  if (!isOption(requestTimes, time)) {
+    return "Elige una hora entre las 08:00 y las 20:00.";
+  }
+  if (!isOption(requestModes, mode)) return "Elige si es puntual o recurrente.";
+  if (mode === "REPEAT") {
+    if (!isOption(frequencies, frequency))
+      return "Elige cada cuánto se repite.";
+    if (!isRule({ frequency, days })) return "Elige qué días se repite.";
+    if (!isDate(until)) return "Elige hasta qué fecha se repite.";
+  }
   if (details.length > REQUEST_LIMITS.details) {
     return `Los detalles no pueden superar los ${REQUEST_LIMITS.details} caracteres.`;
   }
@@ -79,6 +106,7 @@ export async function submitRequestAction(
   previous: RequestState,
   formData: FormData,
 ): Promise<RequestState> {
+  const frequency = readText(formData, "frequency");
   const values = {
     name: readText(formData, "name"),
     phone: readText(formData, "phone"),
@@ -87,10 +115,14 @@ export async function submitRequestAction(
     area: readText(formData, "area"),
     date: readText(formData, "date"),
     time: readText(formData, "time"),
+    mode: readText(formData, "mode"),
+    frequency,
+    days: isOption(frequencies, frequency) ? readDays(formData, frequency) : [],
+    until: readText(formData, "until"),
     details: readText(formData, "details"),
   };
   const attempt = previous.attempt + 1;
-  const { cleaningType } = values;
+  const { cleaningType, mode, days, until } = values;
   const submissionId = readText(formData, "submissionId");
   const error = findError(values);
   if (error) return { attempt, values, error };
@@ -110,8 +142,16 @@ export async function submitRequestAction(
   const address =
     (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "";
   const result = await submitRequest(readText(formData, "slug"), address, {
-    ...values,
+    name: values.name,
+    phone: values.phone,
+    area: values.area,
+    date: values.date,
+    time: values.time,
     cleaningType,
+    repeat:
+      mode === "REPEAT" && isOption(frequencies, frequency)
+        ? { frequency, days, until }
+        : null,
     email: values.email || null,
     details: values.details || null,
     submissionId,

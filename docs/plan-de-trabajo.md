@@ -112,7 +112,12 @@ Se divide en tres partes, que se terminan y revisan por separado.
 
 ### Etapa 2C — Solicitudes recurrentes
 
-- Añadir al formulario la repetición semanal, quincenal o mensual hasta una fecha elegida.
+- En el formulario, el cliente elige si la limpieza es puntual o recurrente. Si es recurrente, elige hasta qué fecha y cada cuánto:
+  - Diaria: uno o varios días de la semana.
+  - Semanal o quincenal: un día de la semana.
+  - Mensual: un día del mes.
+- La primera visita es el primer día elegido a partir de la fecha preferida.
+- El cliente solo puede pedir horas de inicio de 08:00 a 20:00, cada media hora, también en las puntuales. El propietario puede poner otra al aprobar.
 - En modo equipo, exigir una persona asignada antes de aprobar una serie: sin ella no se pueden comprobar los conflictos. En modo individual corresponde al propietario.
 - Antes de aprobar, mostrar al propietario todas las fechas que se van a crear.
 - Aplicar a cada visita de la serie el precio, el método, la duración y la persona acordados.
@@ -120,10 +125,13 @@ Se divide en tres partes, que se terminan y revisan por separado.
 - Si hay algún conflicto, no crear ninguna cita ni ningún pago: la solicitud sigue pendiente y se muestran todas las fechas afectadas para poder ajustarla.
 - Si un mes no tiene el día elegido, usar el último día de ese mes y retomar después el día original. Por ejemplo, el 31 de enero pasa al 28 o 29 de febrero y vuelve al 31 en marzo.
 - La fecha final no puede superar los 12 meses desde la primera visita.
+- El propietario puede ajustar los días, la fecha de inicio, la hora y la fecha final; la frecuencia es la que pidió el cliente. Si cambia los días o las fechas, el servidor no aprueba hasta que haya visto la lista nueva.
+- Si la hora no existe en alguna fecha porque se adelanta el reloj, no crear nada y pedir otra hora.
+- Las visitas de una serie que se queden sin persona al quitar a alguien del equipo se muestran como sin asignar. Reasignarlas es de la etapa 3.
 
 **Lista para avanzar cuando:**
 
-- Las tres frecuencias crean las fechas correctas, incluida la última si coincide con la fecha final, sin pasarse de ella.
+- Las cuatro frecuencias crean las fechas correctas, incluida la última si coincide con la fecha final, sin pasarse de ella.
 - El servidor rechaza una fecha final anterior a la primera visita o a más de 12 meses de ella.
 - En modo equipo no se puede aprobar una serie sin una persona asignada.
 - La hora local se mantiene al cambiar entre horario de invierno y de verano, y los meses cortos siguen la regla acordada.

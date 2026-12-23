@@ -6,6 +6,7 @@ import { getPrisma } from "@/server/database/client";
 import { consumeLimit } from "@/server/security/rate-limit";
 import { localNow, requestDateRange } from "./local-date";
 import type { CleaningType } from "./options";
+import { firstVisit, seriesDates, type Rule } from "./recurrence";
 
 const HOUR = 60 * 60;
 const CLIENT_LIMIT = { max: 5, seconds: HOUR };
@@ -22,17 +23,24 @@ export type NewRequest = {
   area: string;
   date: string;
   time: string;
+  /** `null` si es puntual. */
+  repeat: (Rule & { until: string }) | null;
   details: string | null;
 };
 
 export type SubmitResult =
-  "sent" | "unavailable" | "invalid-date" | "too-many" | "already-sent";
+  | "sent"
+  | "unavailable"
+  | "invalid-date"
+  | "invalid-end"
+  | "too-many"
+  | "already-sent";
 
 /** Guarda una solicitud pendiente. No crea clientes, citas ni pagos. */
 export async function submitRequest(
   slug: string,
   clientAddress: string,
-  { date, time, ...request }: NewRequest,
+  { date, time, repeat, ...request }: NewRequest,
 ): Promise<SubmitResult> {
   const prisma = getPrisma();
   const business = await prisma.business.findFirst({
@@ -47,15 +55,24 @@ export async function submitRequest(
     businessId,
     preferredDate: new Date(`${date}T00:00:00Z`),
     preferredTime: time,
+    frequency: repeat?.frequency ?? null,
+    repeatDays: repeat?.days ?? [],
+    repeatUntil: repeat && new Date(`${repeat.until}T00:00:00Z`),
   };
   const repeated = await findRepeated(data);
   if (repeated) return repeated;
 
+  // Si es recurrente, la fecha es desde cuándo: cuenta la primera visita.
+  const first = repeat ? firstVisit(repeat, date) : date;
   if (
-    `${date}T${time}` <= localNow(timeZone) ||
+    !first ||
+    `${first}T${time}` <= localNow(timeZone) ||
     date > requestDateRange(timeZone).max
   ) {
     return "invalid-date";
+  }
+  if (repeat && !seriesDates(repeat, date, repeat.until).length) {
+    return "invalid-end";
   }
   if (
     !(await consumeLimit(
@@ -85,14 +102,17 @@ export async function submitRequest(
 
 /** Repetir lo mismo cuenta como enviado; cambiarlo exige un envío nuevo. */
 async function findRepeated(
-  data: Prisma.BookingRequestUncheckedCreateInput,
+  data: Prisma.BookingRequestUncheckedCreateInput & { repeatDays: number[] },
 ): Promise<SubmitResult | null> {
   const { submissionId } = data;
   const prisma = getPrisma();
   const exists = await prisma.bookingRequest.count({ where: { submissionId } });
   if (!exists) return null;
   const same = await prisma.bookingRequest.count({
-    where: data as Prisma.BookingRequestWhereInput,
+    where: {
+      ...(data as Prisma.BookingRequestWhereInput),
+      repeatDays: { equals: data.repeatDays },
+    },
   });
   return same ? "sent" : "already-sent";
 }
@@ -119,6 +139,9 @@ export async function listPendingRequests(slug: string) {
         area: true,
         preferredDate: true,
         preferredTime: true,
+        frequency: true,
+        repeatDays: true,
+        repeatUntil: true,
         details: true,
         createdAt: true,
       },

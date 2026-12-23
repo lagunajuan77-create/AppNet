@@ -97,7 +97,7 @@ Business ──< AuditEvent
 - **Business / Membership:** negocio, ajustes, logo, colores, zona horaria y quién puede entrar.
 - **Customer / Service:** clientes y tipos de limpieza. La ficha del cliente se crea o se vincula al aprobar (2B), para que un formulario público no pueda crear ni cambiar clientes. Hasta que haya servicios propios por negocio, los tipos de limpieza son una lista fija.
 - **BookingRequest:** lo que el cliente pidió, con sus datos de contacto; guarda estado pendiente, aceptada o rechazada y, desde la 2C, los detalles de repetición.
-- **AppointmentSeries / Appointment:** regla recurrente (2C) y cada visita concreta (2B). Una visita puntual no tiene serie. Cada visita guarda su duración, necesaria para comprobar los conflictos. El precio acordado se guarda por visita, aunque se proponga igual para toda la serie.
+- **AppointmentSeries / Appointment:** regla recurrente acordada al aprobar, una por solicitud (2C), y cada visita concreta (2B). Una visita puntual no tiene serie. Cada visita guarda su duración, necesaria para comprobar los conflictos. El precio acordado se guarda por visita, aunque se proponga igual para toda la serie.
 - **Payment:** cobro vinculado a cada visita, con método (efectivo o tarjeta), importe y estado (pendiente o cobrado). Se crea como pendiente al aprobar la visita.
 - **InventoryProduct / StockMovement:** producto y cada entrada, salida, corrección o recepción de compra. No se borra el historial para ocultar cambios.
 - **Supplier / PurchaseOrder / PurchaseOrderLine / Receipt:** proveedor, artículos, estado del pedido y recepción.

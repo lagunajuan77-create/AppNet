@@ -3,13 +3,20 @@
 import { useActionState } from "react";
 import { Field, FormError, SelectField, SubmitButton } from "@/components/form";
 import styles from "@/components/form.module.css";
-import { durations, paymentMethods } from "@/modules/bookings/options";
+import {
+  durations,
+  paymentMethods,
+  type Frequency,
+} from "@/modules/bookings/options";
 import { approveAction } from "./actions";
+import { SeriesFields } from "./series-fields";
 
 type Props = {
   slug: string;
   id: string;
-  preferred: { date: string; time: string };
+  preferred: { date: string; time: string; days: number[]; until: string };
+  /** `null` si es puntual. */
+  frequency: Frequency | null;
   dates: { min: string; max: string };
   currency: string;
   /** Vacío en modo individual: la visita es del propietario. */
@@ -20,6 +27,7 @@ export function ApprovalForm({
   slug,
   id,
   preferred,
+  frequency,
   dates,
   currency,
   people,
@@ -41,15 +49,26 @@ export function ApprovalForm({
     >
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="id" value={id} />
-      <Field
-        label="Fecha"
-        name="date"
-        type="date"
-        min={dates.min}
-        max={dates.max}
-        defaultValue={values.date}
-      />
-      <Field label="Hora" name="time" type="time" defaultValue={values.time} />
+      {frequency ? (
+        <SeriesFields frequency={frequency} values={values} dates={dates} />
+      ) : (
+        <>
+          <Field
+            label="Fecha"
+            name="date"
+            type="date"
+            min={dates.min}
+            max={dates.max}
+            defaultValue={values.date}
+          />
+          <Field
+            label="Hora"
+            name="time"
+            type="time"
+            defaultValue={values.time}
+          />
+        </>
+      )}
       <SelectField
         label="Duración"
         name="duration"
@@ -77,13 +96,13 @@ export function ApprovalForm({
         <SelectField
           label="Quién la hace"
           name="assignee"
-          required={false}
-          placeholder="Sin asignar"
+          required={Boolean(frequency)}
+          placeholder={frequency ? "Elige una persona" : "Sin asignar"}
           options={people}
           defaultValue={values.assignee}
         />
       )}
-      <FormError message={state.error} />
+      <FormError message={state.error} items={state.conflicts} />
       <SubmitButton pending={pending}>Aprobar</SubmitButton>
     </form>
   );

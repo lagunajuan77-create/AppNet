@@ -19,27 +19,28 @@ enum MembershipRole {
 }
 
 model Business {
-  id           String           @id @default(uuid()) @db.Uuid
+  id           String              @id @default(uuid()) @db.Uuid
   name         String
-  slug         String           @unique
-  workMode     WorkMode         @default(SOLO)
-  timeZone     String           @default("Europe/Madrid")
-  currency     String           @default("EUR") @db.Char(3)
+  slug         String              @unique
+  workMode     WorkMode            @default(SOLO)
+  timeZone     String              @default("Europe/Madrid")
+  currency     String              @default("EUR") @db.Char(3)
   phone        String?
-  primaryColor String           @default("#214c3d") @db.Char(7)
-  accentColor  String           @default("#d8f0b5") @db.Char(7)
+  primaryColor String              @default("#214c3d") @db.Char(7)
+  accentColor  String              @default("#d8f0b5") @db.Char(7)
   /// Clave del archivo en el almacenamiento, nunca una ruta del ordenador.
   logoKey      String?
   /// La página pública empieza como borrador, que solo ve el propietario.
-  isPublished  Boolean          @default(false)
+  isPublished  Boolean             @default(false)
   /// El teléfono solo sale en la página pública si el propietario lo activa.
-  showPhone    Boolean          @default(false)
-  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  showPhone    Boolean             @default(false)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
   memberships  Membership[]
   invitations  Invitation[]
   requests     BookingRequest[]
   customers    Customer[]
+  series       AppointmentSeries[]
   appointments Appointment[]
   payments     Payment[]
 }
@@ -145,13 +146,21 @@ enum CleaningType {
   DEEP
 }
 
+/// Cada cuánto se repite una limpieza.
+enum Frequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
 /// Lo que pide un cliente desde la página pública. No es una cita.
 model BookingRequest {
-  id            String        @id @default(uuid()) @db.Uuid
-  businessId    String        @db.Uuid
-  status        BookingStatus @default(PENDING)
+  id            String             @id @default(uuid()) @db.Uuid
+  businessId    String             @db.Uuid
+  status        BookingStatus      @default(PENDING)
   /// Identifica el envío: un doble clic no crea dos solicitudes.
-  submissionId  String        @unique @db.Uuid
+  submissionId  String             @unique @db.Uuid
   name          String
   phone         String
   /// Opcional: solo si el cliente quiere recibir la respuesta por correo.
@@ -159,15 +168,21 @@ model BookingRequest {
   cleaningType  CleaningType
   area          String
   /// Día y hora que prefiere el cliente, según el reloj del negocio.
-  preferredDate DateTime      @db.Date
-  preferredTime String        @db.Char(5)
+  preferredDate DateTime           @db.Date
+  preferredTime String             @db.Char(5)
+  /// Vacíos si es una limpieza puntual.
+  frequency     Frequency?
+  repeatUntil   DateTime?          @db.Date
+  /// Días de la semana (1 = lunes) o, si es mensual, el día del mes.
+  repeatDays    Int[]              @default([])
   details       String?
-  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
   /// Cuándo y quién la aprobó o la rechazó.
-  resolvedAt    DateTime?     @db.Timestamptz(3)
-  resolvedById  String?       @db.Uuid
-  business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  resolvedBy    User?         @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt    DateTime?          @db.Timestamptz(3)
+  resolvedById  String?            @db.Uuid
+  business      Business           @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  resolvedBy    User?              @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+  series        AppointmentSeries?
   appointments  Appointment[]
 
   @@index([businessId, status, createdAt])
@@ -209,25 +224,49 @@ model Customer {
   @@unique([businessId, phoneKey])
 }
 
+/// La repetición acordada al aprobar una solicitud recurrente.
+model AppointmentSeries {
+  id           String         @id @default(uuid()) @db.Uuid
+  businessId   String         @db.Uuid
+  requestId    String         @unique @db.Uuid
+  frequency    Frequency
+  /// Como `repeatDays` en la solicitud, con lo que acordó el propietario.
+  days         Int[]          @default([])
+  /// Primer día, hora y último día posible, según el reloj del negocio.
+  startsOn     DateTime       @db.Date
+  time         String         @db.Char(5)
+  endsOn       DateTime       @db.Date
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  business     Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  request      BookingRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([businessId])
+}
+
 /// Una visita aprobada.
 model Appointment {
-  id              String          @id @default(uuid()) @db.Uuid
-  businessId      String          @db.Uuid
-  requestId       String?         @db.Uuid
-  customerId      String          @db.Uuid
+  id              String             @id @default(uuid()) @db.Uuid
+  businessId      String             @db.Uuid
+  requestId       String?            @db.Uuid
+  /// Vacío si la visita es puntual.
+  seriesId        String?            @db.Uuid
+  customerId      String             @db.Uuid
   /// Vacío si todavía no se ha asignado a nadie.
-  assigneeId      String?         @db.Uuid
+  assigneeId      String?            @db.Uuid
   cleaningType    CleaningType
-  startsAt        DateTime        @db.Timestamptz(3)
+  startsAt        DateTime           @db.Timestamptz(3)
   durationMinutes Int
-  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
-  business        Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  request         BookingRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  customer        Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  assignee        User?           @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @db.Timestamptz(3)
+  business        Business           @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  request         BookingRequest?    @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  series          AppointmentSeries? @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  customer        Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  assignee        User?              @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
   payment         Payment?
 
+  @@unique([seriesId, startsAt])
   @@index([businessId, startsAt])
   @@index([requestId])
 }

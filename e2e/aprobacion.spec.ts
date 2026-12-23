@@ -1,14 +1,8 @@
-import {
-  expect,
-  type Browser,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { isTime, toInstant } from "../src/modules/bookings/local-date";
 import { parsePrice } from "../src/modules/finance/money";
 import { whatsappLink } from "../src/modules/messaging/whatsapp";
 import {
-  captureAction,
   newPerson,
   newVisitor,
   replay,
@@ -17,65 +11,29 @@ import {
   test,
 } from "./helpers";
 import {
+  alert,
+  approval,
+  approve,
+  approveAndFail,
+  capture,
   change,
   dot,
+  fillApproval,
   fillRequest,
   inDays,
+  nothing,
+  openRequest,
   publishBusiness,
   readBookings,
   received,
   send,
+  sendRequest,
+  useTeam,
   withBrokenPayment,
 } from "./booking-helpers";
 
-const approval = (page: Page) => page.getByRole("form", { name: "Aprobar" });
-const approve = (page: Page) =>
-  approval(page).getByRole("button", { name: "Aprobar" });
 const approved = (page: Page) =>
   page.getByRole("heading", { name: "Visita aprobada" });
-const alert = (page: Page) => page.getByRole("main").getByRole("alert");
-const nothing = { customers: [], appointments: [], payments: [] };
-
-/** Un cliente envía una solicitud para dentro de siete días a las 09:30. */
-async function sendRequest(
-  browser: Browser,
-  slug: string,
-  name: string,
-  phone?: string,
-) {
-  const client = await newVisitor(browser);
-  await fillRequest(client, slug, name);
-  if (phone) await client.getByLabel("Teléfono").fill(phone);
-  await send(client).click();
-  await expect(received(client)).toBeVisible();
-  await client.context().close();
-}
-
-async function openRequest(page: Page, slug: string, name: string) {
-  await page.goto(`/panel/${slug}/solicitudes`);
-  await page
-    .getByRole("link", { name: `Revisar la solicitud de ${name}` })
-    .click();
-  await expect(approval(page)).toBeVisible();
-}
-
-/** Rellena lo que falta; la fecha y la hora ya vienen de la solicitud. */
-async function fillApproval(page: Page, price = "45,50") {
-  await approval(page).getByLabel("Duración").selectOption("120");
-  await approval(page).getByLabel("Precio").fill(price);
-  await approval(page).getByLabel("Pago").selectOption("CASH");
-}
-
-/** Pulsa aprobar y espera a que se pinte la respuesta, no la anterior. */
-async function approveAndFail(page: Page, message: string) {
-  const answer = page.waitForResponse(
-    (response) => response.request().method() === "POST",
-  );
-  await approve(page).click();
-  await (await answer).finished();
-  await expect(approve(page)).toBeEnabled();
-  await expect(alert(page)).toContainText(message);
-}
 
 /** El enlace lleva el teléfono con prefijo y el mismo texto que se ve. */
 async function expectWhatsApp(page: Page, phone: string) {
@@ -85,21 +43,6 @@ async function expectWhatsApp(page: Page, phone: string) {
   expect(url.searchParams.get("text")).toBe(
     await page.getByLabel("Texto para el cliente").inputValue(),
   );
-}
-
-async function useTeam(page: Page, slug: string) {
-  await page.goto(`/panel/${slug}/ajustes`);
-  await page.getByLabel("¿Cómo trabajas?").selectOption("TEAM");
-  await page.getByRole("button", { name: "Guardar ajustes" }).click();
-  await expect(page.getByText("Ajustes guardados.")).toBeVisible();
-}
-
-/** Prepara la petición que haría el botón, sin las ayudas del navegador. */
-async function capture(page: Page, button: Locator) {
-  await page.locator("form").evaluateAll((forms) => {
-    for (const form of forms) (form as HTMLFormElement).noValidate = true;
-  });
-  return captureAction(page, button);
 }
 
 test("aprobar crea una cita, un pago pendiente y la ficha del cliente", async ({

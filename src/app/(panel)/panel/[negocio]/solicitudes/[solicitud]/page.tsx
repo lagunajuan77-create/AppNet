@@ -6,6 +6,7 @@ import { requestDateRange } from "@/modules/bookings/local-date";
 import {
   acceptanceText,
   formatPreferred,
+  formatRule,
   formatVisit,
   rejectionText,
 } from "@/modules/bookings/messages";
@@ -33,14 +34,17 @@ export default async function RequestPage({
 }: PageProps<"/panel/[negocio]/solicitudes/[solicitud]">) {
   const { negocio: slug, solicitud: id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const { business, request, appointment, customer, members, phoneKey } =
+  const { business, request, appointments, customer, members, phoneKey } =
     await getRequest(slug, id);
   const { timeZone, currency } = business;
   const people =
     business.workMode === "TEAM"
       ? Object.fromEntries(members.map(({ id, name }) => [id, name]))
       : null;
+  const appointment = appointments.at(0);
   const payment = appointment?.payment;
+  const { frequency, series } = request;
+  const unassigned = appointments.filter(({ assignee }) => !assignee).length;
   const contact = {
     phoneKey,
     email: request.email,
@@ -82,7 +86,10 @@ export default async function RequestPage({
               preferred={{
                 date: request.preferredDate.toISOString().slice(0, 10),
                 time: request.preferredTime,
+                days: request.repeatDays,
+                until: request.repeatUntil?.toISOString().slice(0, 10) ?? "",
               }}
+              frequency={frequency}
               dates={requestDateRange(timeZone)}
               currency={currency}
               people={people}
@@ -100,18 +107,29 @@ export default async function RequestPage({
         {appointment && payment && (
           <>
             <section className={styles.card}>
-              <h2>Visita aprobada</h2>
+              <h2>
+                {series
+                  ? `Visitas aprobadas: ${appointments.length}`
+                  : "Visita aprobada"}
+              </h2>
               <dl className={inbox.data}>
-                <div>
-                  <dt>Fecha</dt>
-                  <dd>{formatVisit(appointment.startsAt, timeZone)}</dd>
-                </div>
+                {series ? (
+                  <div>
+                    <dt>Se repite</dt>
+                    <dd className={inbox.sentence}>{formatRule(series)}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt>Fecha</dt>
+                    <dd>{formatVisit(appointment.startsAt, timeZone)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Duración</dt>
                   <dd>{formatDuration(appointment.durationMinutes)}</dd>
                 </div>
                 <div>
-                  <dt>Precio</dt>
+                  <dt>{series ? "Precio por visita" : "Precio"}</dt>
                   <dd>{formatMoney(payment.amountCents, payment.currency)}</dd>
                 </div>
                 <div>
@@ -122,14 +140,35 @@ export default async function RequestPage({
                   <dt>Cliente</dt>
                   <dd>{appointment.customer.name}</dd>
                 </div>
-                {!people && (
+                {!people && !series && (
                   <div>
                     <dt>Quién la hace</dt>
                     <dd>{appointment.assignee?.name ?? "Sin asignar"}</dd>
                   </div>
                 )}
               </dl>
-              {people && (
+              {series && (
+                <>
+                  {unassigned > 0 && (
+                    <p className={inbox.help}>
+                      Visitas sin asignar: {unassigned}
+                    </p>
+                  )}
+                  <ol
+                    className={inbox.dates}
+                    aria-label="Visitas de la serie"
+                    tabIndex={0}
+                  >
+                    {appointments.map(({ id, startsAt, assignee }) => (
+                      <li key={id}>
+                        {formatVisit(startsAt, timeZone)} ·{" "}
+                        {assignee?.name ?? "Sin asignar"}
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+              {people && !series && (
                 <AssignForm
                   slug={slug}
                   id={appointment.id}
@@ -147,6 +186,11 @@ export default async function RequestPage({
                   ...payment,
                   visit: formatVisit(appointment.startsAt, timeZone),
                   durationMinutes: appointment.durationMinutes,
+                  series: series && {
+                    rule: series,
+                    count: appointments.length,
+                    last: formatVisit(appointments.at(-1)!.startsAt, timeZone),
+                  },
                 })}
               />
             </section>
@@ -160,6 +204,7 @@ export default async function RequestPage({
               {...contact}
               text={rejectionText({
                 ...common,
+                rule: frequency && { frequency, days: request.repeatDays },
                 preferred: formatPreferred(
                   request.preferredDate,
                   request.preferredTime,

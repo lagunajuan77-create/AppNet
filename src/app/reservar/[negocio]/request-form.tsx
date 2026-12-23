@@ -10,7 +10,16 @@ import {
 } from "@/components/form";
 import formStyles from "@/components/form.module.css";
 import { Icon } from "@/components/icon";
-import { cleaningTypes, REQUEST_LIMITS } from "@/modules/bookings/options";
+import { RepeatDays } from "@/components/repeat-days";
+import {
+  cleaningTypes,
+  frequencies,
+  REQUEST_LIMITS,
+  requestModes,
+  requestTimes,
+  type Frequency,
+} from "@/modules/bookings/options";
+import { lastSeriesEnd } from "@/modules/bookings/recurrence";
 import { EMAIL_MAX_LENGTH } from "@/modules/messaging/email";
 import { submitRequestAction } from "./actions";
 import styles from "./page.module.css";
@@ -32,6 +41,10 @@ const empty = {
   area: "",
   date: "",
   time: "",
+  mode: "ONCE",
+  frequency: "",
+  days: [],
+  until: "",
   details: "",
 };
 
@@ -112,6 +125,57 @@ export function RequestForm({
           maxLength={REQUEST_LIMITS.area}
           defaultValue={values.area}
         />
+        <fieldset className={formStyles.choices}>
+          <legend>¿Puntual o recurrente?</legend>
+          {Object.entries(requestModes).map(([value, label]) => (
+            <label key={value} className={formStyles.choice}>
+              <input
+                type="radio"
+                name="mode"
+                value={value}
+                defaultChecked={values.mode === value}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {/* Los estilos enseñan solo lo que toca, también sin JavaScript. */}
+        <div className={styles.repeat}>
+          <SelectField
+            label="¿Cada cuánto?"
+            name="frequency"
+            required={false}
+            placeholder="Elige una opción"
+            options={frequencies}
+            defaultValue={values.frequency}
+          />
+          {(Object.keys(frequencies) as Frequency[]).map((frequency) => (
+            <div key={frequency} className={styles.days} data-for={frequency}>
+              <RepeatDays
+                frequency={frequency}
+                days={values.frequency === frequency ? values.days : []}
+              />
+              {frequency === "MONTHLY" && (
+                <p className={styles.privacy}>
+                  Si un mes no tiene ese día, será el último del mes.
+                </p>
+              )}
+            </div>
+          ))}
+          <Field
+            label="Repetir hasta (máximo 12 meses)"
+            name="until"
+            type="date"
+            min={dates.min}
+            max={lastSeriesEnd(dates.max)}
+            required={false}
+            defaultValue={values.until}
+          />
+          <p className={styles.privacy}>
+            La primera limpieza será el primer día elegido a partir de la fecha
+            preferida.
+          </p>
+        </div>
         <div className={styles.when}>
           <Field
             label="Fecha preferida"
@@ -121,10 +185,11 @@ export function RequestForm({
             max={dates.max}
             defaultValue={values.date}
           />
-          <Field
+          <SelectField
             label="Hora preferida"
             name="time"
-            type="time"
+            placeholder="Elige una hora"
+            options={requestTimes}
             defaultValue={values.time}
           />
         </div>

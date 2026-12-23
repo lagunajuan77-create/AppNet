@@ -1,21 +1,27 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { findConflict, lockBusiness } from "@/modules/calendar/availability";
+import { findConflicts, lockBusiness } from "@/modules/calendar/availability";
 import { getPhoneKey, linkCustomer } from "@/modules/clients/customers";
 import { requireOwnedBusiness } from "@/modules/identity/businesses";
 import { requireUser } from "@/modules/identity/session";
 import { getPrisma } from "@/server/database/client";
 import { requestDateRange, toInstant } from "./local-date";
 import type { PaymentMethod } from "./options";
+import { firstVisit, isRule, seriesDates, seriesKey } from "./recurrence";
 
-type Conflict = NonNullable<Awaited<ReturnType<typeof findConflict>>>;
+type Conflict = Awaited<ReturnType<typeof findConflicts>>[number];
 
 export type ApprovalResult =
   | { type: "done" }
   | { type: "already-resolved" }
   | { type: "invalid-date" }
+  | { type: "invalid-days" }
+  | { type: "invalid-end" }
+  | { type: "dates-changed" }
+  | { type: "missing-hour"; date: string }
+  | { type: "person-required" }
   | { type: "invalid-person" }
-  | { type: "conflict"; conflict: Conflict; timeZone: string };
+  | { type: "conflict"; conflicts: Conflict[]; timeZone: string };
 
 export type Approval = {
   date: string;
@@ -23,8 +29,13 @@ export type Approval = {
   durationMinutes: number;
   amountCents: number;
   method: PaymentMethod;
-  /** Solo se usa en modo equipo; `null` la deja sin asignar. */
+  /** Solo se usa en modo equipo; `null` deja sin asignar una puntual. */
   assigneeId: string | null;
+  /** Solo se usan si la solicitud es recurrente. */
+  days: number[];
+  until: string;
+  /** Las fechas que ha visto el propietario, según `seriesKey`. */
+  reviewed: string;
 };
 
 /** Una solicitud del negocio con todo lo que hace falta para resolverla. */
@@ -48,6 +59,10 @@ export async function getRequest(slug: string, id: string) {
         area: true,
         preferredDate: true,
         preferredTime: true,
+        frequency: true,
+        repeatDays: true,
+        repeatUntil: true,
+        series: { select: { frequency: true, days: true } },
         details: true,
         createdAt: true,
         resolvedAt: true,
@@ -63,6 +78,7 @@ export async function getRequest(slug: string, id: string) {
               select: { amountCents: true, currency: true, method: true },
             },
           },
+          orderBy: { startsAt: "asc" },
         },
       },
     }),
@@ -83,7 +99,7 @@ export async function getRequest(slug: string, id: string) {
   return {
     business,
     request: data,
-    appointment: appointments[0] ?? null,
+    appointments,
     customer,
     phoneKey,
     members: members.map(({ userId, user }) => ({
@@ -93,11 +109,24 @@ export async function getRequest(slug: string, id: string) {
   };
 }
 
-/** Crea la cita, su pago pendiente y la ficha del cliente; o nada. */
+/**
+ * Crea la cita, o todas las de la serie, con un pago pendiente cada una y la
+ * ficha del cliente; o nada.
+ */
 export async function approveRequest(
   slug: string,
   id: string,
-  { date, time, durationMinutes, amountCents, method, ...rest }: Approval,
+  {
+    date,
+    time,
+    days,
+    until,
+    reviewed,
+    durationMinutes,
+    amountCents,
+    method,
+    ...rest
+  }: Approval,
 ): Promise<ApprovalResult> {
   const user = await requireUser();
   const { id: businessId } = await requireOwnedBusiness(slug);
@@ -109,20 +138,40 @@ export async function approveRequest(
     });
     if (!request) notFound();
     if (request.status !== "PENDING") return { type: "already-resolved" };
+    const { frequency } = request;
 
     const { workMode, timeZone, currency } =
       await tx.business.findUniqueOrThrow({ where: { id: businessId } });
-    const startsAt = toInstant(`${date}T${time}`, timeZone);
+    const rule = frequency && { frequency, days };
+    if (rule && !isRule(rule)) return { type: "invalid-days" };
+    // Si es recurrente, la fecha es desde cuándo: cuenta la primera visita.
+    const firstDay = rule ? firstVisit(rule, date) : date;
+    const first = toInstant(`${firstDay}T${time}`, timeZone);
     if (
-      !startsAt ||
-      startsAt <= new Date() ||
+      !first ||
+      first <= new Date() ||
       date > requestDateRange(timeZone).max
     ) {
       return { type: "invalid-date" };
     }
+    const starts = [first];
+    if (rule) {
+      const visits = seriesDates(rule, date, until);
+      if (!visits.length) return { type: "invalid-end" };
+      if (reviewed !== seriesKey(rule, date, until)) {
+        return { type: "dates-changed" };
+      }
+      for (const day of visits.slice(1)) {
+        const start = toInstant(`${day}T${time}`, timeZone);
+        if (!start) return { type: "missing-hour", date: day };
+        starts.push(start);
+      }
+    }
 
     // Quien trabaja por su cuenta hace todas sus visitas.
     const assigneeId = workMode === "TEAM" ? rest.assigneeId : user.id;
+    // Sin una persona no se podrían comprobar las fechas de la serie.
+    if (frequency && !assigneeId) return { type: "person-required" };
     if (
       assigneeId &&
       !(await tx.membership.count({
@@ -131,9 +180,9 @@ export async function approveRequest(
     ) {
       return { type: "invalid-person" };
     }
-    const visit = { businessId, assigneeId, startsAt, durationMinutes };
-    const conflict = await findConflict(tx, { ...visit, workMode });
-    if (conflict) return { type: "conflict", conflict, timeZone };
+    const visit = { businessId, assigneeId, durationMinutes };
+    const conflicts = await findConflicts(tx, { ...visit, starts, workMode });
+    if (conflicts.length) return { type: "conflict", conflicts, timeZone };
 
     const { name, phone, cleaningType } = request;
     const customer = await linkCustomer(tx, {
@@ -142,18 +191,39 @@ export async function approveRequest(
       phone,
       phoneKey: getPhoneKey(phone, timeZone),
     });
-    const appointment = await tx.appointment.create({
-      data: { ...visit, requestId: id, customerId: customer.id, cleaningType },
+    const series =
+      frequency &&
+      (await tx.appointmentSeries.create({
+        data: {
+          businessId,
+          requestId: id,
+          frequency,
+          days,
+          startsOn: new Date(`${firstDay}T00:00:00Z`),
+          time,
+          endsOn: new Date(`${until}T00:00:00Z`),
+        },
+        select: { id: true },
+      }));
+    const appointments = await tx.appointment.createManyAndReturn({
+      data: starts.map((startsAt) => ({
+        ...visit,
+        startsAt,
+        requestId: id,
+        seriesId: series?.id,
+        customerId: customer.id,
+        cleaningType,
+      })),
       select: { id: true },
     });
-    await tx.payment.create({
-      data: {
+    await tx.payment.createMany({
+      data: appointments.map((appointment) => ({
         businessId,
         appointmentId: appointment.id,
         amountCents,
         currency,
         method,
-      },
+      })),
     });
     await tx.bookingRequest.update({
       where: { id },
@@ -184,7 +254,7 @@ export async function rejectRequest(slug: string, id: string) {
   });
 }
 
-/** Cambia quién hace una visita ya aprobada. Solo en modo equipo. */
+/** Cambia quién hace una visita puntual aprobada. Solo en modo equipo. */
 export async function assignAppointment(
   slug: string,
   id: string,
@@ -194,7 +264,8 @@ export async function assignAppointment(
   return getPrisma().$transaction(async (tx) => {
     await lockBusiness(tx, businessId);
     const appointment = await tx.appointment.findFirst({
-      where: { id, businessId },
+      // Las visitas de una serie se cambiarán desde la agenda (etapa 3).
+      where: { id, businessId, seriesId: null },
       select: {
         startsAt: true,
         durationMinutes: true,
@@ -202,7 +273,7 @@ export async function assignAppointment(
       },
     });
     if (!appointment) notFound();
-    const { business, ...visit } = appointment;
+    const { business, startsAt, durationMinutes } = appointment;
     if (
       business.workMode !== "TEAM" ||
       (assigneeId &&
@@ -212,15 +283,16 @@ export async function assignAppointment(
     ) {
       return { type: "invalid-person" };
     }
-    const conflict = await findConflict(tx, {
-      ...visit,
+    const conflicts = await findConflicts(tx, {
+      starts: [startsAt],
+      durationMinutes,
       businessId,
       assigneeId,
       workMode: business.workMode,
       exceptId: id,
     });
-    if (conflict) {
-      return { type: "conflict", conflict, timeZone: business.timeZone };
+    if (conflicts.length) {
+      return { type: "conflict", conflicts, timeZone: business.timeZone };
     }
     await tx.appointment.update({ where: { id }, data: { assigneeId } });
     return { type: "done" };
@@ -229,7 +301,7 @@ export async function assignAppointment(
 
 const RESOLVED_SIZE = 20;
 
-/** Próximas visitas sin asignar y últimas solicitudes resueltas. */
+/** Solicitudes con próximas visitas sin asignar, y últimas solicitudes resueltas. */
 export async function listResolved(slug: string) {
   const { id: businessId } = await requireOwnedBusiness(slug);
   const prisma = getPrisma();
@@ -247,6 +319,8 @@ export async function listResolved(slug: string) {
         startsAt: true,
         customer: { select: { name: true } },
       },
+      // De cada serie, solo la primera que falta.
+      distinct: ["requestId"],
       orderBy: { startsAt: "asc" },
     }),
     prisma.bookingRequest.findMany({

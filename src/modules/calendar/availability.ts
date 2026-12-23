@@ -16,25 +16,26 @@ export async function lockBusiness(
 }
 
 /**
- * Busca una visita que se solape. En modo individual cuentan todas las del
- * negocio; en modo equipo, solo las de esa persona. Requiere `lockBusiness`.
+ * Busca, para cada momento, una visita que se solape. En modo individual
+ * cuentan todas las del negocio; en modo equipo, solo las de esa persona.
+ * Requiere `lockBusiness`.
  */
-export async function findConflict(
+export async function findConflicts(
   tx: Prisma.TransactionClient,
   visit: {
     businessId: string;
     workMode: WorkMode;
     assigneeId: string | null;
-    startsAt: Date;
+    /** Cuándo empieza cada visita, en orden. */
+    starts: Date[];
     durationMinutes: number;
     /** La propia visita, si ya existe. */
     exceptId?: string;
   },
 ) {
-  const { businessId, workMode, assigneeId, startsAt, exceptId } = visit;
-  if (workMode === "TEAM" && !assigneeId) return null;
-  const start = startsAt.getTime();
-  const end = start + visit.durationMinutes * MINUTE;
+  const { businessId, workMode, assigneeId, starts, exceptId } = visit;
+  if (!starts.length || (workMode === "TEAM" && !assigneeId)) return [];
+  const duration = visit.durationMinutes * MINUTE;
 
   const near = await tx.appointment.findMany({
     where: {
@@ -42,7 +43,10 @@ export async function findConflict(
       ...(workMode === "TEAM" && { assigneeId }),
       ...(exceptId && { id: { not: exceptId } }),
       // Ninguna visita dura un día entero: las anteriores ya han terminado.
-      startsAt: { gt: new Date(start - DAY), lt: new Date(end) },
+      startsAt: {
+        gt: new Date(starts[0].getTime() - DAY),
+        lt: new Date(starts.at(-1)!.getTime() + duration),
+      },
     },
     select: {
       startsAt: true,
@@ -51,17 +55,16 @@ export async function findConflict(
     },
     orderBy: { startsAt: "asc" },
   });
-  const conflict = near.find(
-    (other) =>
-      other.startsAt.getTime() + other.durationMinutes * MINUTE > start,
-  );
-  return (
-    conflict && {
-      customerName: conflict.customer.name,
-      startsAt: conflict.startsAt,
-      endsAt: new Date(
-        conflict.startsAt.getTime() + conflict.durationMinutes * MINUTE,
-      ),
-    }
-  );
+  const others = near.map(({ startsAt, durationMinutes, customer }) => ({
+    customerName: customer.name,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + durationMinutes * MINUTE),
+  }));
+  return starts.flatMap((start) => {
+    const end = new Date(start.getTime() + duration);
+    const conflict = others.find(
+      (other) => other.startsAt < end && other.endsAt > start,
+    );
+    return conflict ? [conflict] : [];
+  });
 }

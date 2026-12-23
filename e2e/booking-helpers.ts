@@ -1,10 +1,16 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { expect, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import {
   captureAction,
   createBusiness,
   newPerson,
+  newVisitor,
   signUpAndEnter,
 } from "./helpers";
 
@@ -40,7 +46,7 @@ export async function fillRequest(page: Page, slug: string, name: string) {
   await page.getByLabel("Tipo de limpieza").selectOption("DEEP");
   await page.getByLabel("Zona o código postal").fill("28013");
   await page.getByLabel("Fecha preferida").fill(inDays(7));
-  await page.getByLabel("Hora preferida").fill("09:30");
+  await page.getByLabel("Hora preferida").selectOption("09:30");
 }
 
 /** Cambia un dato de una petición copiada por otro de la misma longitud. */
@@ -52,6 +58,12 @@ export function change(action: Action, from: string, to: string): Action {
 
 type BookingData = {
   customers: { name: string }[];
+  series: {
+    frequency: string;
+    days: number[];
+    startsOn: string;
+    endsOn: string;
+  }[];
   appointments: {
     startsAt: string;
     durationMinutes: number;
@@ -75,6 +87,11 @@ export async function readBookings(slug: string): Promise<BookingData> {
   return JSON.parse(await runBookingData("read", slug));
 }
 
+/** Identificadores de las visitas que son de una serie. */
+export async function readSeriesVisits(slug: string): Promise<string[]> {
+  return JSON.parse(await runBookingData("series-visits", slug));
+}
+
 /** Hace fallar los pagos de ese importe mientras dura `run`. */
 export async function withBrokenPayment(
   cents: number,
@@ -86,4 +103,72 @@ export async function withBrokenPayment(
   } finally {
     await runBookingData("unblock", String(cents));
   }
+}
+
+export const approval = (page: Page) =>
+  page.getByRole("form", { name: "Aprobar" });
+export const approve = (page: Page) =>
+  approval(page).getByRole("button", { name: "Aprobar" });
+export const alert = (page: Page) => page.getByRole("main").getByRole("alert");
+export const nothing = {
+  customers: [],
+  series: [],
+  appointments: [],
+  payments: [],
+};
+
+/** Un cliente envía una solicitud para dentro de siete días a las 09:30. */
+export async function sendRequest(
+  browser: Browser,
+  slug: string,
+  name: string,
+  phone?: string,
+) {
+  const client = await newVisitor(browser);
+  await fillRequest(client, slug, name);
+  if (phone) await client.getByLabel("Teléfono").fill(phone);
+  await send(client).click();
+  await expect(received(client)).toBeVisible();
+  await client.context().close();
+}
+
+export async function openRequest(page: Page, slug: string, name: string) {
+  await page.goto(`/panel/${slug}/solicitudes`);
+  await page
+    .getByRole("link", { name: `Revisar la solicitud de ${name}` })
+    .click();
+  await expect(approval(page)).toBeVisible();
+}
+
+/** Rellena lo que falta; la fecha y la hora ya vienen de la solicitud. */
+export async function fillApproval(page: Page, price = "45,50") {
+  await approval(page).getByLabel("Duración").selectOption("120");
+  await approval(page).getByLabel("Precio").fill(price);
+  await approval(page).getByLabel("Pago").selectOption("CASH");
+}
+
+/** Pulsa aprobar y espera a que se pinte la respuesta, no la anterior. */
+export async function approveAndFail(page: Page, message: string) {
+  const answer = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
+  await approve(page).click();
+  await (await answer).finished();
+  await expect(approve(page)).toBeEnabled();
+  await expect(alert(page)).toContainText(message);
+}
+
+export async function useTeam(page: Page, slug: string) {
+  await page.goto(`/panel/${slug}/ajustes`);
+  await page.getByLabel("¿Cómo trabajas?").selectOption("TEAM");
+  await page.getByRole("button", { name: "Guardar ajustes" }).click();
+  await expect(page.getByText("Ajustes guardados.")).toBeVisible();
+}
+
+/** Prepara la petición que haría el botón, sin las ayudas del navegador. */
+export async function capture(page: Page, button: Locator) {
+  await page.locator("form").evaluateAll((forms) => {
+    for (const form of forms) (form as HTMLFormElement).noValidate = true;
+  });
+  return captureAction(page, button);
 }

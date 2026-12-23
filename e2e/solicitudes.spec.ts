@@ -184,12 +184,20 @@ test("el servidor rechaza datos no válidos sin perder lo escrito", async ({
     await expect(alert).toContainText("fecha y una hora futuras");
   }
 
+  // De 08:00 a 20:00, cada media hora.
+  const times = client.getByLabel("Hora preferida").getByRole("option");
+  await expect(times).toHaveCount(26);
+  await expect(times.nth(1)).toHaveText("08:00");
+  await expect(times.last()).toHaveText("20:00");
+
   // Valores que el formulario no deja escribir.
   await client.getByLabel("Fecha preferida").fill(inDays(7));
   const valid = await captureAction(client, send(client));
   for (const forged of [
     change(valid, inDays(7), `${new Date().getFullYear() + 1}-02-30`),
     change(valid, "09:30", "29:30"),
+    change(valid, "09:30", "07:30"),
+    change(valid, "09:30", "20:30"),
     change(valid, "HOME", "ROOF"),
   ]) {
     expect(await (await replay(client, forged)).text()).toContain('"error"');

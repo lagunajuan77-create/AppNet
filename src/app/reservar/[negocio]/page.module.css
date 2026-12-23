@@ -71,6 +71,20 @@
   gap: 1.1rem 1rem;
 }
 
+.repeat,
+.days {
+  display: none;
+}
+
+.fields:has(input[value="REPEAT"]:checked) .repeat,
+.repeat:has(option[value="DAILY"]:checked) .days[data-for="DAILY"],
+.repeat:has(option[value="WEEKLY"]:checked) .days[data-for="WEEKLY"],
+.repeat:has(option[value="BIWEEKLY"]:checked) .days[data-for="BIWEEKLY"],
+.repeat:has(option[value="MONTHLY"]:checked) .days[data-for="MONTHLY"] {
+  display: grid;
+  gap: 1.1rem;
+}
+
 .privacy {
   color: var(--muted);
   font-size: 0.9rem;

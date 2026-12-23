@@ -57,12 +57,28 @@ export function TextAreaField({ label, ...textarea }: TextAreaFieldProps) {
   );
 }
 
-export function FormError({ message }: { message?: string | null }) {
-  return message ? (
+type FormErrorProps = {
+  message?: string | null;
+  /** Lo que hay que corregir, si son varias cosas. */
+  items?: string[];
+};
+
+export function FormError({ message, items }: FormErrorProps) {
+  if (!message) return null;
+  return items?.length ? (
+    <div role="alert" className={styles.error}>
+      <p>{message}</p>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  ) : (
     <p role="alert" className={styles.error}>
       {message}
     </p>
-  ) : null;
+  );
 }
 
 export function SubmitButton({
