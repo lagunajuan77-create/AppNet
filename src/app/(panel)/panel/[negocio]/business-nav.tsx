@@ -16,6 +16,7 @@ export function BusinessNav({
 }) {
   const pathname = usePathname();
   const home = `/panel/${slug}`;
+  const agenda = `${home}/agenda`;
   const requests = `${home}/solicitudes`;
   const team = `${home}/equipo`;
   const settings = `${home}/ajustes`;
@@ -25,6 +26,12 @@ export function BusinessNav({
     <nav className={styles.nav} aria-label="Negocio">
       <Link href={home} aria-current={current(home)}>
         <Icon name="home" /> Inicio
+      </Link>
+      <Link
+        href={agenda}
+        aria-current={pathname.startsWith(agenda) ? "page" : undefined}
+      >
+        <Icon name="calendar" /> Agenda
       </Link>
       {isOwner && (
         <>

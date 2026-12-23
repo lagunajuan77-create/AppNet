@@ -19,11 +19,6 @@ const roleNames = { OWNER: "Propietario", MEMBER: "Miembro" };
 
 const upcoming: { icon: IconName; title: string; text: string }[] = [
   {
-    icon: "calendar",
-    title: "Agenda",
-    text: "Verás tus visitas por semana y por mes.",
-  },
-  {
     icon: "box",
     title: "Inventario",
     text: "Controlarás tus productos y tus compras.",

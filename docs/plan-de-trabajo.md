@@ -144,11 +144,47 @@ Quedan fuera de la etapa 2 cambiar o cancelar visitas de una serie ya creada, qu
 
 ## Etapa 3 — Agenda y equipo
 
-- Vistas semanal y mensual del calendario.
-- Cambiar la persona asignada a una visita, comprobando de nuevo su disponibilidad.
-- Editar las citas de una serie: cambiar o cancelar una visita concreta sin alterar por accidente el resto.
+Se divide en dos partes, que se terminan y revisan por separado.
 
-**Lista para avanzar cuando:** las visitas aprobadas se ven en semana y mes, y se puede cambiar o cancelar una sin alterar el resto de la serie ni crear solapamientos.
+### Etapa 3A — Ver la agenda
+
+- Vistas semanal y mensual de las visitas aprobadas, puntuales y de series. Se puede avanzar, retroceder y volver al día actual.
+- Cada repetición aparece como una visita independiente que indica que es de una serie. Las visitas sin asignar se identifican claramente.
+- Al seleccionar una visita se abre un detalle de solo lectura.
+- El propietario ve todas las visitas y sus datos, incluidos el precio y el estado del pago.
+- Cada miembro ve solo las visitas que tiene asignadas y lo necesario para hacerlas: fecha, hora, duración, servicio, nombre y teléfono del cliente, zona y notas. No ve precios, pagos ni visitas de otras personas.
+- Las fechas y horas son las de la zona horaria del negocio. Si una hora se repite al atrasar el reloj, se indica cuál de las dos es.
+- Se puede usar en pantallas de 360 px.
+
+**Lista para avanzar cuando:**
+
+- El propietario puede consultar sus visitas por semana y por mes y abrir sus detalles.
+- Cada miembro solo ve sus propias visitas, también al pedir directamente una página o un detalle.
+- Las visitas sin asignar se distinguen y solo las ve el propietario.
+- Las visitas de series aparecen como fechas individuales e indican que pertenecen a una serie.
+- Las horas se muestran bien en la zona del negocio, incluidos los cambios de hora.
+- La agenda se puede usar a 360 px y no permite modificar ni crear visitas.
+
+### Etapa 3B — Cambiar la agenda
+
+- El propietario puede mover una visita a otra fecha u hora, cambiar la persona asignada o cancelarla. También puede asignar las visitas de series que se quedaron sin persona. Cada acción afecta solo a esa visita: «esta y las siguientes» queda para otra etapa.
+- Antes de guardar, el servidor comprueba los conflictos con las demás visitas activas. Si hay conflicto o la persona ya no está en el equipo, no se guarda nada.
+- Cancelar conserva la visita, la marca como cancelada y libera su horario. Las canceladas no se ven por defecto; el propietario puede incluirlas con una opción.
+- Al cancelar, el pago pendiente pasa a `CANCELLED`. Si ya estaba cobrado, sigue como cobrado: no se devuelve dinero ni se borra el registro.
+- Al mover o cancelar, preparar un mensaje para el cliente que el propietario copia o envía por WhatsApp o correo. Si la visita es de una serie, debe dejar claro que el cambio afecta solo a esa visita. La app no envía nada ni guarda un historial.
+
+**Lista para avanzar cuando:**
+
+- Solo el propietario puede mover, reasignar o cancelar, y lo comprueba el servidor.
+- Se puede mover una visita puntual o de una serie sin cambiar las demás.
+- El servidor impide guardar un horario con conflictos y conserva los datos anteriores si algo falla.
+- El propietario puede asignar o reasignar una visita de una serie, incluso si se quedó sin persona al quitar a alguien del equipo.
+- Cancelar conserva la visita, registra su estado y libera el horario.
+- Al cancelar, el pago pendiente queda cancelado y el cobrado permanece cobrado.
+- Los mensajes reflejan el cambio de una sola visita y nunca se envían solos.
+- Las acciones funcionan sin JavaScript y se han probado en pantalla pequeña.
+
+Antes de validar la 3B hay que comprobar a mano la aprobación de una solicitud puntual y de otra recurrente.
 
 ## Etapa 4 — Clientes y WhatsApp
 

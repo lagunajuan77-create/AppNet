@@ -61,6 +61,21 @@ export const getOwnBusiness = cache(async (slug: string) => {
   return membership && { ...membership.business, role: membership.role };
 });
 
+/** Cualquiera del negocio, con su papel; para el resto es como si no existiera. */
+export async function requireMembership(slug: string) {
+  const { id: userId } = await requireUser();
+  const membership = await getPrisma().membership.findFirst({
+    where: { userId, business: { slug } },
+    select: {
+      businessId: true,
+      role: true,
+      business: { select: { timeZone: true } },
+    },
+  });
+  if (!membership) notFound();
+  return { ...membership, userId };
+}
+
 /** Solo quien es propietario; para el resto es como si no existiera. */
 export async function requireOwnedBusiness(slug: string) {
   const user = await requireUser();

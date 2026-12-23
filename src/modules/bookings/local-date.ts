@@ -28,6 +28,11 @@ export function toInstant(local: string, timeZone: string) {
   return null;
 }
 
+export function addDays(date: string, days: number) {
+  const time = Date.parse(`${date}T00:00:00Z`) + days * DAY;
+  return new Date(time).toISOString().slice(0, 10);
+}
+
 /** Primer y último día que se pueden pedir: desde hoy hasta dentro de un año. */
 export function requestDateRange(timeZone: string) {
   const today = localNow(timeZone).slice(0, 10);

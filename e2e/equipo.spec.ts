@@ -87,7 +87,11 @@ test("invitar a alguien sin cuenta, que solo puede ver, y quitarlo después", as
   await expect(visitor).toHaveURL(`/panel/${slug}`);
   await expect(visitor.getByText("Miembro", { exact: true })).toBeVisible();
   const nav = visitor.getByRole("navigation", { name: "Negocio" });
-  await expect(nav.getByRole("link")).toHaveText(["Inicio", "Mis negocios"]);
+  await expect(nav.getByRole("link")).toHaveText([
+    "Inicio",
+    "Agenda",
+    "Mis negocios",
+  ]);
   const status = async (path: string) =>
     (await visitor.request.get(path, { maxRedirects: 0 })).status();
   expect(await status(`/panel/${slug}`)).toBe(200);

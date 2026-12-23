@@ -1,4 +1,5 @@
 import { formatMoney } from "@/modules/finance/money";
+import { toLocal } from "./local-date";
 import {
   cleaningTypes,
   formatDuration,
@@ -26,6 +27,31 @@ export function formatTime(date: Date, timeZone: string) {
     hourCycle: "h23",
     timeZone,
   }).format(date);
+}
+
+const HOUR = 60 * 60 * 1000;
+
+/** La hora y, si ese día se repite al atrasar el reloj, cuál de las dos es. */
+export function formatExactTime(date: Date, timeZone: string) {
+  const time = formatTime(date, timeZone);
+  const local = toLocal(date, timeZone);
+  const isRepeated = (difference: number) =>
+    toLocal(new Date(date.getTime() + difference), timeZone) === local;
+  if (isRepeated(HOUR)) return `${time} (antes del cambio de hora)`;
+  if (isRepeated(-HOUR)) return `${time} (después del cambio de hora)`;
+  return time;
+}
+
+/** «09:30 – 11:30»; avisa si termina al día siguiente. */
+export function formatTimeRange(
+  startsAt: Date,
+  durationMinutes: number,
+  timeZone: string,
+) {
+  const end = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  const day = (date: Date) => toLocal(date, timeZone).slice(0, 10);
+  const nextDay = day(end) > day(startsAt) ? " (día siguiente)" : "";
+  return `${formatExactTime(startsAt, timeZone)} – ${formatExactTime(end, timeZone)}${nextDay}`;
 }
 
 /** «martes, 29 de diciembre de 2026», de un día guardado sin zona horaria. */
